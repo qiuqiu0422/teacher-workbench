@@ -1,0 +1,1896 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+<title>教师工作台</title>
+<!-- iOS 主屏幕 App 模式 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="教师工作台">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#FAF8F3">
+<!-- 主屏幕图标（180×180，用 SVG 转 data URI 内嵌，无需外部文件） -->
+<link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><rect width='180' height='180' rx='40' fill='%235B8DBF'/><text x='50%25' y='54%25' font-size='90' text-anchor='middle' dominant-baseline='middle' font-family='sans-serif'>📚</text></svg>">
+<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><rect width='64' height='64' rx='14' fill='%235B8DBF'/><text x='50%25' y='56%25' font-size='32' text-anchor='middle' dominant-baseline='middle'>📚</text></svg>">
+<style>
+  /* iOS 安全区域适配 */
+  body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+  header{padding-top:env(safe-area-inset-top) !important}
+</style>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        canvas: '#FAF8F3',
+        ink: '#3A4256',
+        subink: '#8A93A6',
+        brand: '#5B8DBF',
+        brandSoft: '#E8F0F8',
+        warm: '#F0A868',
+        warmSoft: '#FDEEDC',
+        leaf: '#6FB58A',
+        leafSoft: '#E4F2EA',
+        rose: '#D98A9B',
+        roseSoft: '#F7E9ED',
+        grape: '#9B8AC4',
+        grapeSoft: '#ECE8F5',
+        sand: '#E5D9BD',
+        sandSoft: '#F6F0E0',
+      },
+      borderRadius: { 'xl2': '1.25rem' }
+    }
+  }
+}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Noto Sans SC', system-ui, sans-serif; background:#FAF8F3; }
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-thumb{background:#cfd6e3;border-radius:3px}
+  ::-webkit-scrollbar-track{background:transparent}
+  .nav-item{transition:all .18s ease}
+  .nav-item.active{background:#FDEEDC;color:#D87A3C;font-weight:600}
+  .nav-item.active .nav-dot{background:#F0A868;opacity:1}
+  .nav-item:hover:not(.active){background:#F0F3F7}
+  .nav-dot{width:6px;height:6px;border-radius:50%;background:#C9D1DE;opacity:.6;flex-shrink:0}
+  .fade-in{animation:fadeIn .28s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .card-shadow{box-shadow:0 1px 3px rgba(58,66,86,.05),0 6px 18px rgba(58,66,86,.05)}
+  input,textarea,select{font-family:inherit}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:#5B8DBF;box-shadow:0 0 0 3px rgba(91,141,191,.12)}
+  .modal-bg{background:rgba(58,66,86,.45);backdrop-filter:blur(2px)}
+  .line-icon{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .drawer-collapsed{transform:translateX(-100%)}
+  @media(min-width:1024px){.drawer-collapsed{transform:none}}
+  .tag{padding:2px 10px;border-radius:999px;font-size:11px;font-weight:500}
+</style>
+</head>
+<body class="text-ink min-h-screen">
+
+<!-- ============ 顶部头部 ============ -->
+<header class="sticky top-0 z-40 bg-canvas/85 backdrop-blur border-b border-slate-200/70">
+  <div class="flex items-center justify-between px-4 lg:px-8 h-14">
+    <div class="flex items-center gap-3">
+      <button id="menuToggle" class="lg:hidden p-1.5 -ml-1 text-ink">
+        <svg class="line-icon" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-brand flex items-center justify-center text-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        </div>
+        <span class="text-lg font-bold text-ink tracking-wide">教师工作台</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-3 text-sm">
+      <span class="hidden sm:inline text-subink" id="greetingText">欢迎您，今天也要开心哦</span>
+      <span class="text-subink text-xs px-2.5 py-1 bg-white/60 rounded-full border border-slate-200" id="clockText">--:--</span>
+    </div>
+  </div>
+</header>
+
+<div class="flex">
+  <!-- ============ 左侧导航 ============ -->
+  <aside id="sidebar" class="drawer-collapsed lg:translate-x-0 fixed lg:sticky top-14 left-0 z-30 w-64 h-[calc(100vh-3.5rem)] bg-white/55 border-r border-slate-200/70 overflow-y-auto transition-transform duration-300">
+    <nav class="p-4 pb-8">
+      <!-- 首页 -->
+      <div class="nav-item active flex items-center gap-2.5 px-3 py-2.5 rounded-xl cursor-pointer mb-4" data-page="home">
+        <span class="nav-dot"></span>
+        <svg class="line-icon text-brand" viewBox="0 0 24 24"><path d="M3 12l9-9 9 9M5 10v10h14V10"/></svg>
+        <span class="text-sm">首页概览</span>
+      </div>
+
+      <!-- 教师工作 -->
+      <div class="mb-5">
+        <div class="px-3 mb-2 flex items-center gap-2">
+          <span class="text-base font-bold text-ink">教师工作</span>
+        </div>
+        <div class="nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-xl cursor-pointer mb-1" data-page="treasure">
+          <span class="nav-dot"></span>
+          <svg class="line-icon text-warm" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8"/></svg>
+          <span class="text-sm">我的宝箱</span>
+        </div>
+        <div class="nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-xl cursor-pointer mb-1" data-page="exam">
+          <span class="nav-dot"></span>
+          <svg class="line-icon text-grape" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>
+          <span class="text-sm">试卷设计</span>
+        </div>
+        <div class="nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-xl cursor-pointer" data-page="recite">
+          <span class="nav-dot"></span>
+          <svg class="line-icon text-leaf" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20V3H6.5A2.5 2.5 0 004 5.5v14z"/><path d="M4 19.5V21h16"/></svg>
+          <span class="text-sm">背书表</span>
+        </div>
+      </div>
+
+      <!-- 分隔线 -->
+      <div class="border-t border-dashed border-slate-300 my-4"></div>
+
+      <!-- 无敌班主任 -->
+      <div class="mb-3">
+        <div class="px-3 mb-2 flex items-center gap-2">
+          <span class="text-base font-bold text-ink">无敌班主任</span>
+        </div>
+        <div class="nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-xl cursor-pointer mb-1" data-page="students">
+          <span class="nav-dot"></span>
+          <svg class="line-icon text-brand" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+          <span class="text-sm">学生档案</span>
+        </div>
+        <div class="nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-xl cursor-pointer mb-1" data-page="scores">
+          <span class="nav-dot"></span>
+          <svg class="line-icon text-rose" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+          <span class="text-sm">成绩管理</span>
+        </div>
+        <div class="nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-xl cursor-pointer mb-1" data-page="points">
+          <span class="nav-dot"></span>
+          <svg class="line-icon text-warm" viewBox="0 0 24 24"><path d="M12 2l2.4 7.4H22l-6 4.6 2.3 7.4-6.3-4.6L5.7 21l2.3-7.4-6-4.6h7.6z"/></svg>
+          <span class="text-sm">积分管理</span>
+        </div>
+        <div class="nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-xl cursor-pointer mb-1" data-page="seats">
+          <span class="nav-dot"></span>
+          <svg class="line-icon text-leaf" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+          <span class="text-sm">座位表</span>
+        </div>
+        <div class="nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-xl cursor-pointer mb-1" data-page="leave">
+          <span class="nav-dot"></span>
+          <svg class="line-icon text-grape" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          <span class="text-sm">请假记录</span>
+        </div>
+        <div class="nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-xl cursor-pointer mb-1" data-page="evaluate">
+          <span class="nav-dot"></span>
+          <svg class="line-icon text-brand" viewBox="0 0 24 24"><path d="M12 2l3 6 6 .9-4.5 4.4 1 6.2L12 17l-5.5 2.5 1-6.2L3 8.9 9 8z"/></svg>
+          <span class="text-sm">学生评价</span>
+        </div>
+        <div class="nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-xl cursor-pointer" data-page="family">
+          <span class="nav-dot"></span>
+          <svg class="line-icon text-rose" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M9 22V12h6v10"/></svg>
+          <span class="text-sm">家校共育</span>
+        </div>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- 移动端遮罩 -->
+  <div id="overlay" class="hidden fixed inset-0 top-14 z-20 bg-ink/30 lg:hidden"></div>
+
+  <!-- ============ 右侧内容区 ============ -->
+  <main class="flex-1 min-w-0 p-4 lg:p-6 max-w-[1100px] mx-auto w-full" id="content"></main>
+</div>
+
+<!-- ============ 全局弹窗容器 ============ -->
+<div id="modalRoot"></div>
+<div id="toastRoot" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 pointer-events-none"></div>
+
+<script>
+/* ========================================================
+   数据层：localStorage 持久化
+======================================================== */
+const STORE_KEY = 'teacher_workbench_v1';
+const DB = {
+  data: null,
+  load(){
+    try{
+      const raw = localStorage.getItem(STORE_KEY);
+      this.data = raw ? JSON.parse(raw) : null;
+    }catch(e){ this.data = null; }
+    if(!this.data){
+      this.data = {
+        treasure: [],      // {id,name,type,size,ts,note}
+        exams: [],         // {id,subject,title,type,questions:[],ts}
+        recite: [],        // {id,subject,rows:[{name,items:[]}],ts}
+        students: [],      // {id,name,gender,birth,parent,phone,family,addr,special}
+        scores: [],        // {id,term,subject,rows:[{name,score}]}
+        points: [],        // {id,name,amount,reason,ts}
+        seats: {rows:6,cols:5,layout:[]}, // layout: [[name,...],...]
+        leaves: [],        // {id,name,type,start,end,days,reason,status,ts}
+        evaluations:[],    // {id,name,teacherScore,examScore,total,level,comment}
+        familyComm:[]      // {id,name,date,method,content,feedback,ts}
+      };
+      this.save();
+    }
+  },
+  save(){ localStorage.setItem(STORE_KEY, JSON.stringify(this.data)); },
+  reset(){ localStorage.removeItem(STORE_KEY); this.load(); }
+};
+DB.load();
+
+/* ========================================================
+   工具函数
+======================================================== */
+const $ = s => document.querySelector(s);
+const uid = ()=> Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const fmtDate = d => { const x=new Date(d); return `${x.getMonth()+1}月${x.getDate()}日`; };
+const fmtFull = d => { const x=new Date(d); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`; };
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function toast(msg, type='ok'){
+  const colors = {ok:'bg-leaf',warn:'bg-warm',err:'bg-rose',info:'bg-brand'};
+  const el = document.createElement('div');
+  el.className = `pointer-events-auto px-4 py-2 rounded-xl text-white text-sm card-shadow ${colors[type]||colors.ok}`;
+  el.textContent = msg;
+  el.style.cssText = 'opacity:0;transform:translateY(10px);transition:all .25s';
+  $('#toastRoot').appendChild(el);
+  requestAnimationFrame(()=>{ el.style.opacity='1'; el.style.transform='translateY(0)'; });
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transform='translateY(10px)'; setTimeout(()=>el.remove(),300); }, 2200);
+}
+
+function modal(html){
+  const root = $('#modalRoot');
+  root.innerHTML = `<div class="modal-bg fixed inset-0 z-50 flex items-center justify-center p-4" id="modalMask">
+    <div class="bg-white rounded-xl2 card-shadow w-full max-w-lg max-h-[85vh] overflow-y-auto fade-in" id="modalBox">${html}</div>
+  </div>`;
+  const close = ()=> root.innerHTML='';
+  $('#modalMask').addEventListener('click', e=>{ if(e.target.id==='modalMask') close(); });
+  return {close, box: $('#modalBox')};
+}
+
+function confirmBox(msg, onYes){
+  const m = modal(`
+    <div class="p-6">
+      <p class="text-ink text-sm mb-5">${esc(msg)}</p>
+      <div class="flex justify-end gap-2">
+        <button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" id="cBtn">取消</button>
+        <button class="px-4 py-2 rounded-lg text-sm text-white bg-brand hover:opacity-90" id="yBtn">确定</button>
+      </div>
+    </div>`);
+  m.box.querySelector('#cBtn').onclick = m.close;
+  m.box.querySelector('#yBtn').onclick = ()=>{ m.close(); onYes(); };
+}
+
+/* 按钮/图标工厂 */
+function attr(code){
+  // 安全转义：data-act 内的 " 必须转为 &quot;
+  const esc = String(code).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+  return ` data-act="${esc}" `;
+}
+const BTN = {
+  primary: (txt,opts={}) => `<button class="px-3.5 py-2 rounded-lg text-sm text-white bg-brand hover:opacity-90 transition ${opts.cls||''}"${opts.act?attr(opts.act):''}>${txt}</button>`,
+  warm: (txt,opts={}) => `<button class="px-3.5 py-2 rounded-lg text-sm text-white bg-warm hover:opacity-90 transition ${opts.cls||''}"${opts.act?attr(opts.act):''}>${txt}</button>`,
+  ghost: (txt,opts={}) => `<button class="px-3.5 py-2 rounded-lg text-sm text-ink border border-slate-200 bg-white hover:bg-slate-50 transition ${opts.cls||''}"${opts.act?attr(opts.act):''}>${txt}</button>`,
+  danger: (txt,opts={}) => `<button class="px-3.5 py-2 rounded-lg text-sm text-white bg-rose hover:opacity-90 transition ${opts.cls||''}"${opts.act?attr(opts.act):''}>${txt}</button>`,
+};
+const ICO = {
+  back:'<svg class="line-icon inline" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>',
+  plus:'<svg class="line-icon inline" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  download:'<svg class="line-icon inline" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>',
+  upload:'<svg class="line-icon inline" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>',
+  search:'<svg class="line-icon inline" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>',
+  edit:'<svg class="line-icon inline" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.1 2.1 0 013 3L12 15l-4 1 1-4z"/></svg>',
+  trash:'<svg class="line-icon inline" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>',
+  camera:'<svg class="line-icon inline" viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+  undo:'<svg class="line-icon inline" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 103-7.7L3 8"/></svg>',
+  print:'<svg class="line-icon inline" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>',
+};
+
+/* CSV 解析与导出 */
+function parseCSV(text){
+  const lines = text.trim().split(/\r?\n/).filter(l=>l.trim());
+  return lines.map(l=>{
+    const cells=[]; let cur='',q=false;
+    for(let i=0;i<l.length;i++){
+      const c=l[i];
+      if(c==='"'){ if(q&&l[i+1]==='"'){cur+='"';i++;} else q=!q; }
+      else if(c===','&&!q){ cells.push(cur); cur=''; }
+      else cur+=c;
+    }
+    cells.push(cur);
+    return cells.map(s=>s.trim());
+  });
+}
+function exportCSV(filename, headers, rows){
+  const esc2 = s => '"'+String(s??'').replace(/"/g,'""')+'"';
+  const csv = [headers.map(esc2).join(','), ...rows.map(r=>r.map(esc2).join(','))].join('\n');
+  const blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* 页面头部（含返回） */
+function pageHeader(title, subtitle, actionsHtml=''){
+  return `<div class="flex items-center justify-between mb-5 gap-3 flex-wrap">
+    <div class="flex items-center gap-3">
+      <button data-act="navigate&home" class="lg:hidden p-1.5 -ml-1 rounded-lg hover:bg-slate-100 text-subink">${ICO.back}</button>
+      <div>
+        <h2 class="text-xl font-bold text-ink">${title}</h2>
+        ${subtitle?`<p class="text-xs text-subink mt-0.5">${subtitle}</p>`:''}
+      </div>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap">${actionsHtml}</div>
+  </div>`;
+}
+
+/* ========================================================
+   路由
+======================================================== */
+const PAGES = {
+  home: renderHome,
+  treasure: renderTreasure,
+  exam: renderExam,
+  recite: renderRecite,
+  students: renderStudents,
+  scores: renderScores,
+  points: renderPoints,
+  seats: renderSeats,
+  leave: renderLeave,
+  evaluate: renderEvaluate,
+  family: renderFamily,
+};
+
+function navigate(page){
+  document.querySelectorAll('.nav-item').forEach(el=>{
+    el.classList.toggle('active', el.dataset.page===page);
+  });
+  const fn = PAGES[page] || renderHome;
+  const c = $('#content');
+  c.innerHTML = '';
+  c.scrollTop = 0;
+  fn();
+  // 移动端关闭抽屉
+  if(window.innerWidth < 1024){ $('#sidebar').classList.add('drawer-collapsed'); $('#overlay').classList.add('hidden'); }
+}
+
+/* ========================================================
+   全局事件委托：处理 data-act（避开内嵌字符串引号问题）
+======================================================== */
+document.addEventListener('click', (e)=>{
+  const el = e.target.closest('[data-act]');
+  if(!el) return;
+  const raw = el.getAttribute('data-act');
+  if(!raw) return;
+  // 特殊动作：没有参数
+  if(raw==='closeModal'){ $('#modalRoot').innerHTML=''; return; }
+  if(raw==='closeAndRenderRecite'){ $('#modalRoot').innerHTML=''; renderRecite(); return; }
+  if(raw==='triggerCsvFile'){ document.getElementById('csvFile')?.click(); return; }
+  if(raw==='triggerScFile'){ document.getElementById('scFile')?.click(); return; }
+  // 复合动作：navigate&xxx / switchFamilyTab&xxx
+  if(raw.startsWith('navigate&')){ navigate(raw.slice('navigate&'.length)); return; }
+  if(raw.startsWith('switchFamilyTab&')){ switchFamilyTab(raw.slice('switchFamilyTab&'.length)); return; }
+  // 普通函数：<name>&<arg1>&<arg2>
+  const parts = raw.split('&');
+  const name = parts[0];
+  const args = parts.slice(1);
+  const fn = window[name];
+  if(typeof fn === 'function'){
+    try{ fn(...args); }
+    catch(err){ console.error(name, err); }
+  } else {
+    console.warn('未定义动作:', name);
+  }
+});
+
+/* ========================================================
+   首页
+======================================================== */
+function renderHome(){
+  const d = DB.data;
+  const stats = [
+    {label:'资源总数', value:d.treasure.length, unit:'份', color:'bg-warmSoft text-warm', icon:ICO.back.replace('back','').length? '📦':'📁', page:'treasure'},
+    {label:'试卷数量', value:d.exams.length, unit:'套', color:'bg-grapeSoft text-grape', page:'exam'},
+    {label:'请假情况', value:d.leaves.filter(l=>l.status==='active').length, unit:'人在假', color:'bg-roseSoft text-rose', page:'leave'},
+    {label:'沟通次数', value:d.familyComm.length, unit:'次', color:'bg-leafSoft text-leaf', page:'family'},
+    {label:'学生人数', value:d.students.length, unit:'人', color:'bg-brandSoft text-brand', page:'students'},
+    {label:'积分记录', value:d.points.length, unit:'条', color:'bg-sandSoft text-warm', page:'points'},
+  ];
+  const iconMap = {'资源总数':'📁','试卷数量':'📝','请假情况':'📋','沟通次数':'💬','学生人数':'👥','积分记录':'⭐'};
+
+  const cards = stats.map(s=>`
+    <div data-act="navigate&${s.page}" class="cursor-pointer ${s.color} rounded-xl2 p-4 card-shadow hover:scale-[1.02] transition flex items-center gap-3">
+      <div class="text-2xl">${iconMap[s.label]||'📊'}</div>
+      <div>
+        <div class="text-2xl font-bold leading-none">${s.value}<span class="text-xs font-normal ml-1 opacity-70">${s.unit}</span></div>
+        <div class="text-xs mt-1 opacity-80">${s.label}</div>
+      </div>
+    </div>`).join('');
+
+  // 模块入口
+  const teacherMods = [
+    {page:'treasure',title:'我的宝箱',desc:`已上传 ${d.treasure.length} 份资源`,color:'bg-warmSoft border-warm/30',icon:'📦',iconBg:'bg-warm/15'},
+    {page:'exam',title:'试卷设计',desc:`我的试卷 ${d.exams.length} 套`,color:'bg-grapeSoft border-grape/30',icon:'📝',iconBg:'bg-grape/15'},
+    {page:'recite',title:'背书表',desc:`${d.recite.length} 张背书表`,color:'bg-leafSoft border-leaf/30',icon:'📖',iconBg:'bg-leaf/15'},
+  ];
+  const adminMods = [
+    {page:'students',title:'学生档案',desc:`${d.students.length} 名学生`,color:'bg-brandSoft border-brand/30',icon:'👥',iconBg:'bg-brand/15'},
+    {page:'scores',title:'成绩管理',desc:`${d.scores.length} 次考试记录`,color:'bg-roseSoft border-rose/30',icon:'📊',iconBg:'bg-rose/15'},
+    {page:'points',title:'积分管理',desc:`新增 ${d.points.length} 积分`,color:'bg-sandSoft border-warm/30',icon:'⭐',iconBg:'bg-warm/15'},
+    {page:'seats',title:'座位表',desc:'自动排座 · 可调整',color:'bg-leafSoft border-leaf/30',icon:'🪑',iconBg:'bg-leaf/15'},
+    {page:'leave',title:'请假记录',desc:`新增 ${d.leaves.length} 请假人数`,color:'bg-grapeSoft border-grape/30',icon:'📋',iconBg:'bg-grape/15'},
+    {page:'evaluate',title:'学生评价',desc:'打分+成绩→ABC等级',color:'bg-brandSoft border-brand/30',icon:'🏅',iconBg:'bg-brand/15'},
+    {page:'family',title:'家校共育',desc:`新增 ${d.familyComm.length} 沟通`,color:'bg-roseSoft border-rose/30',icon:'🏠',iconBg:'bg-rose/15'},
+  ];
+
+  const modCard = m => `<div data-act="navigate&${m.page}" class="cursor-pointer ${m.color} border rounded-xl2 p-4 card-shadow hover:shadow-md transition flex items-center gap-3">
+    <div class="${m.iconBg} w-11 h-11 rounded-xl flex items-center justify-center text-xl flex-shrink-0">${m.icon}</div>
+    <div class="min-w-0">
+      <div class="font-semibold text-ink text-sm">${m.title}</div>
+      <div class="text-xs text-subink mt-0.5 truncate">${m.desc}</div>
+    </div>
+    <svg class="line-icon text-subink ml-auto flex-shrink-0" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+  </div>`;
+
+  $('#content').innerHTML = `
+    <div class="fade-in">
+      <div class="mb-6">
+        <h2 class="text-xl font-bold text-ink">核心数据概览</h2>
+        <p class="text-xs text-subink mt-1">实时统计 · 点击卡片进入对应模块</p>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-8">${cards}</div>
+
+      <div class="grid lg:grid-cols-2 gap-6">
+        <div>
+          <h3 class="text-base font-bold text-ink mb-3 flex items-center gap-2">
+            <span class="w-1 h-4 bg-warm rounded-full"></span>教师工作
+          </h3>
+          <div class="space-y-3">${teacherMods.map(modCard).join('')}</div>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-ink mb-3 flex items-center gap-2">
+            <span class="w-1 h-4 bg-brand rounded-full"></span>无敌班主任
+          </h3>
+          <div class="space-y-3">${adminMods.map(modCard).join('')}</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ========================================================
+   1. 我的宝箱
+======================================================== */
+function renderTreasure(){
+  const list = DB.data.treasure;
+  const subtitle = `已上传 ${list.length} 份资源`;
+
+  const items = list.length ? list.map((r,i)=>`
+    <tr class="border-b border-slate-100 hover:bg-slate-50/60">
+      <td class="py-2.5 px-3 text-sm text-subink">${i+1}</td>
+      <td class="py-2.5 px-3 text-sm font-medium text-ink">${esc(r.name)}</td>
+      <td class="py-2.5 px-3 text-sm text-subink">${esc(r.type||'文件')}</td>
+      <td class="py-2.5 px-3 text-sm text-subink">${r.size? (r.size<1024? r.size+'B' : (r.size/1024).toFixed(1)+'KB') : '-'}</td>
+      <td class="py-2.5 px-3 text-sm text-subink">${fmtDate(r.ts)}</td>
+      <td class="py-2.5 px-3">
+        <div class="flex gap-1.5">
+          <button data-act="editTreasure&${r.id}" class="p-1.5 rounded-lg text-brand hover:bg-brandSoft" title="修改">${ICO.edit}</button>
+          <button data-act="undoTreasure&${r.id}" class="p-1.5 rounded-lg text-grape hover:bg-grapeSoft" title="撤回">${ICO.undo}</button>
+          <button data-act="delTreasure&${r.id}" class="p-1.5 rounded-lg text-rose hover:bg-roseSoft" title="删除">${ICO.trash}</button>
+        </div>
+      </td>
+    </tr>`).join('') : `<tr><td colspan="6" class="py-12 text-center text-subink text-sm">还没有上传资源，点击右上角「上传」开始添加</td></tr>`;
+
+  $('#content').innerHTML = pageHeader('我的宝箱', subtitle,
+    `${BTN.ghost(ICO.upload+' 导入', {act:'importTreasure'})}
+     ${BTN.warm(ICO.camera+' 拍照', {act:'photoTreasure'})}
+     ${BTN.primary(ICO.plus+' 上传', {act:'uploadTreasure'})}`
+  ) + `
+    <div class="bg-white rounded-xl2 card-shadow overflow-hidden fade-in">
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[520px]">
+          <thead><tr class="text-xs text-subink bg-slate-50/80">
+            <th class="py-2.5 px-3 text-left font-medium">#</th>
+            <th class="py-2.5 px-3 text-left font-medium">资源名称</th>
+            <th class="py-2.5 px-3 text-left font-medium">类型</th>
+            <th class="py-2.5 px-3 text-left font-medium">大小</th>
+            <th class="py-2.5 px-3 text-left font-medium">上传时间</th>
+            <th class="py-2.5 px-3 text-left font-medium">操作</th>
+          </tr></thead>
+          <tbody>${items}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function uploadTreasure(){
+  const inp = document.createElement('input');
+  inp.type='file'; inp.multiple=true;
+  inp.onchange = ()=>{
+    [...inp.files].forEach(f=>{
+      DB.data.treasure.push({id:uid(),name:f.name,type:f.name.split('.').pop().toUpperCase(),size:f.size,ts:Date.now(),note:''});
+    });
+    DB.save(); renderTreasure(); toast('上传成功');
+  };
+  inp.click();
+}
+
+function importTreasure(){
+  const m = modal(`
+    <div class="p-6">
+      <h3 class="font-bold text-ink mb-3">导入资源</h3>
+      <p class="text-xs text-subink mb-4">粘贴文件清单（每行一个文件名，可用逗号分隔类型），或直接上传文件</p>
+      <textarea id="impTA" class="w-full border border-slate-200 rounded-lg p-3 text-sm h-32" placeholder="教学设计.docx,DOCX&#10;课件.pptx,PPTX"></textarea>
+      <div class="flex justify-end gap-2 mt-4">
+        <button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" data-act="closeModal">取消</button>
+        <button class="px-4 py-2 rounded-lg text-sm text-white bg-brand hover:opacity-90" id="impBtn">导入</button>
+        <button class="px-4 py-2 rounded-lg text-sm text-white bg-leaf hover:opacity-90" id="impFile">选择文件</button>
+      </div>
+    </div>`);
+  m.box.querySelector('#impBtn').onclick = ()=>{
+    const lines = m.box.querySelector('#impTA').value.trim().split('\n').filter(l=>l.trim());
+    if(!lines.length){ toast('请输入内容','warn'); return; }
+    lines.forEach(l=>{
+      const [name,type] = l.split(',').map(s=>s.trim());
+      DB.data.treasure.push({id:uid(),name:name||'未命名',type:type||'文件',size:0,ts:Date.now(),note:''});
+    });
+    DB.save(); m.close(); renderTreasure(); toast(`已导入 ${lines.length} 项`);
+  };
+  m.box.querySelector('#impFile').onclick = ()=>{ m.close(); uploadTreasure(); };
+}
+
+function photoTreasure(){
+  const inp = document.createElement('input');
+  inp.type='file'; inp.accept='image/*'; inp.capture='environment';
+  inp.onchange = ()=>{
+    [...inp.files].forEach(f=>{
+      DB.data.treasure.push({id:uid(),name:'拍照_'+fmtFull(Date.now())+'.jpg',type:'JPG',size:f.size,ts:Date.now(),note:'拍照上传'});
+    });
+    DB.save(); renderTreasure(); toast('拍照上传成功');
+  };
+  inp.click();
+}
+
+function editTreasure(id){
+  const r = DB.data.treasure.find(x=>x.id===id);
+  if(!r) return;
+  const m = modal(`
+    <div class="p-6">
+      <h3 class="font-bold text-ink mb-4">修改资源</h3>
+      <label class="block text-xs text-subink mb-1">资源名称</label>
+      <input id="edName" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm mb-3" value="${esc(r.name)}">
+      <label class="block text-xs text-subink mb-1">类型</label>
+      <input id="edType" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm mb-3" value="${esc(r.type||'')}">
+      <label class="block text-xs text-subink mb-1">备注</label>
+      <textarea id="edNote" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm h-20">${esc(r.note||'')}</textarea>
+      <div class="flex justify-end gap-2 mt-4">
+        <button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" data-act="closeModal">取消</button>
+        <button class="px-4 py-2 rounded-lg text-sm text-white bg-brand hover:opacity-90" id="saveBtn">保存</button>
+      </div>
+    </div>`);
+  m.box.querySelector('#saveBtn').onclick = ()=>{
+    r.name = m.box.querySelector('#edName').value.trim() || r.name;
+    r.type = m.box.querySelector('#edType').value.trim();
+    r.note = m.box.querySelector('#edNote').value.trim();
+    DB.save(); m.close(); renderTreasure(); toast('已修改');
+  };
+}
+
+function delTreasure(id){
+  confirmBox('确认删除该资源？', ()=>{
+    DB.data.treasure = DB.data.treasure.filter(x=>x.id!==id);
+    DB.save(); renderTreasure(); toast('已删除');
+  });
+}
+
+function undoTreasure(id){
+  confirmBox('确认撤回该资源上传？撤回后将从列表移除。', ()=>{
+    DB.data.treasure = DB.data.treasure.filter(x=>x.id!==id);
+    DB.save(); renderTreasure(); toast('已撤回','info');
+  });
+}
+
+/* ========================================================
+   2. 试卷设计
+======================================================== */
+function renderExam(){
+  const list = DB.data.exams;
+  const subtitle = `我的试卷 ${list.length} 套`;
+  $('#content').innerHTML = pageHeader('试卷设计', subtitle,
+    `${BTN.ghost('单元检测模板',{act:'examTemplate'})}
+     ${BTN.ghost(ICO.search+' 在线检索',{act:'examSearch'})}
+     ${BTN.primary(ICO.plus+' 组卷设计',{act:'examDesign'})}`
+  ) + `
+    <div class="grid md:grid-cols-2 gap-3 fade-in" id="examList">${
+      list.length ? list.map(e=>`
+        <div class="bg-white rounded-xl2 card-shadow p-4 hover:shadow-md transition">
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="tag ${e.type==='单元习题'?'bg-leafSoft text-leaf':e.type==='单元检测'?'bg-warmSoft text-warm':e.type==='专项练习'?'bg-grapeSoft text-grape':'bg-brandSoft text-brand'}">${esc(e.type)}</span>
+                <span class="text-xs text-subink">${esc(e.subject)}</span>
+              </div>
+              <h4 class="font-semibold text-ink text-sm">${esc(e.title)}</h4>
+            </div>
+          </div>
+          <p class="text-xs text-subink mb-3">${e.questions.length} 道题 · ${fmtDate(e.ts)}</p>
+          <div class="flex gap-1.5">
+            <button data-act="viewExam&${e.id}" class="px-3 py-1.5 rounded-lg text-xs text-brand bg-brandSoft hover:opacity-80">查看</button>
+            <button data-act="genSimilar&${e.id}" class="px-3 py-1.5 rounded-lg text-xs text-leaf bg-leafSoft hover:opacity-80">生成同类</button>
+            <button data-act="delExam&${e.id}" class="px-3 py-1.5 rounded-lg text-xs text-rose bg-roseSoft hover:opacity-80 ml-auto">删除</button>
+          </div>
+        </div>`).join('') : `<div class="md:col-span-2 py-12 text-center text-subink text-sm bg-white rounded-xl2 card-shadow">还没有试卷，点击「组卷设计」开始创建</div>`
+    }</div>`;
+}
+
+function examDesign(){
+  const m = modal(`
+    <div class="p-6">
+      <h3 class="font-bold text-ink mb-4">组卷设计</h3>
+      <div class="grid grid-cols-2 gap-3 mb-3">
+        <div><label class="block text-xs text-subink mb-1">学科</label>
+          <select id="dSub" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm">
+            ${['语文','数学','英语','物理','化学','生物','政治','历史','地理'].map(s=>`<option>${s}</option>`).join('')}
+          </select></div>
+        <div><label class="block text-xs text-subink mb-1">类型</label>
+          <select id="dType" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm">
+            ${['单元习题','单元检测','专项练习'].map(s=>`<option>${s}</option>`).join('')}
+          </select></div>
+      </div>
+      <label class="block text-xs text-subink mb-1">试卷标题</label>
+      <input id="dTitle" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm mb-3" placeholder="如：第一单元 基础练习">
+      <label class="block text-xs text-subink mb-1">题目（每行一题）</label>
+      <textarea id="dQ" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm h-40" placeholder="1. 下列说法正确的是……&#10;2. 计算：……"></textarea>
+      <div class="flex justify-end gap-2 mt-4">
+        <button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" data-act="closeModal">取消</button>
+        <button class="px-4 py-2 rounded-lg text-sm text-white bg-brand hover:opacity-90" id="saveBtn">保存试卷</button>
+      </div>
+    </div>`);
+  m.box.querySelector('#saveBtn').onclick = ()=>{
+    const sub = m.box.querySelector('#dSub').value;
+    const type = m.box.querySelector('#dType').value;
+    const title = m.box.querySelector('#dTitle').value.trim();
+    const qs = m.box.querySelector('#dQ').value.trim().split('\n').filter(l=>l.trim());
+    if(!title){ toast('请填写标题','warn'); return; }
+    if(!qs.length){ toast('请至少输入一道题','warn'); return; }
+    DB.data.exams.push({id:uid(),subject:sub,title,type,questions:qs,ts:Date.now()});
+    DB.save(); m.close(); renderExam(); toast('试卷已保存');
+  };
+}
+
+function examTemplate(){
+  const templates = [
+    {type:'单元检测',title:'第一单元 检测卷',subject:'数学',questions:['一、选择题（每题5分）\n1. 下列各数中，最小的是（  ）\nA. -3  B. 0  C. 2  D. -1','二、填空题（每题4分）\n6. 若|x|=5，则x=______','三、解答题\n7. 计算：(-2)³ + 3 × (-1)²']},
+    {type:'单元检测',title:'第一单元 词语积累',subject:'语文',questions:['一、看拼音写词语\n1. jīng yíng (    )  2. dàng yàng (    )','二、比一比，再组词\n3. 竖（  ）  坚（  ）','三、按要求写句子\n4. 改为反问句：这件事必须去做。']},
+    {type:'单元习题',title:'Unit 1 基础练习',subject:'英语',questions:['I. 单词拼写\n1. She is a _____ (友好的) girl.','II. 单项选择\n2. He ___ to school every day.\nA. walk  B. walks  C. walking','III. 完形填空\n3. 阅读短文，选择最佳选项']},
+  ];
+  const m = modal(`
+    <div class="p-6">
+      <h3 class="font-bold text-ink mb-4">单元检测模板库</h3>
+      <div class="space-y-2 max-h-80 overflow-y-auto">
+        ${templates.map((t,i)=>`
+          <div class="border border-slate-200 rounded-xl p-3 hover:bg-slate-50 cursor-pointer" data-act="useTemplate&${i}">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="tag bg-warmSoft text-warm">${t.type}</span>
+              <span class="text-xs text-subink">${t.subject}</span>
+            </div>
+            <div class="text-sm font-medium text-ink">${t.title}</div>
+            <div class="text-xs text-subink mt-1">${t.questions.length} 个题块</div>
+          </div>`).join('')}
+      </div>
+      <div class="flex justify-end mt-4">
+        <button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" data-act="closeModal">关闭</button>
+      </div>
+    </div>`);
+  window._templates = templates;
+}
+
+function useTemplate(i){
+  const t = window._templates[i];
+  $('#modalRoot').innerHTML='';
+  const m = modal(`
+    <div class="p-6">
+      <h3 class="font-bold text-ink mb-4">使用模板：${esc(t.title)}</h3>
+      <div class="grid grid-cols-2 gap-3 mb-3">
+        <div><label class="block text-xs text-subink mb-1">学科</label>
+          <input class="w-full border border-slate-200 rounded-lg p-2.5 text-sm" value="${t.subject}" id="tSub"></div>
+        <div><label class="block text-xs text-subink mb-1">类型</label>
+          <input class="w-full border border-slate-200 rounded-lg p-2.5 text-sm" value="${t.type}" id="tType"></div>
+      </div>
+      <label class="block text-xs text-subink mb-1">标题</label>
+      <input class="w-full border border-slate-200 rounded-lg p-2.5 text-sm mb-3" value="${esc(t.title)}" id="tTitle">
+      <label class="block text-xs text-subink mb-1">题目内容</label>
+      <textarea class="w-full border border-slate-200 rounded-lg p-2.5 text-sm h-40" id="tQ">${esc(t.questions.join('\n\n'))}</textarea>
+      <div class="flex justify-end gap-2 mt-4">
+        <button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" data-act="closeModal">取消</button>
+        <button class="px-4 py-2 rounded-lg text-sm text-white bg-brand hover:opacity-90" id="tSave">保存</button>
+      </div>
+    </div>`);
+  m.box.querySelector('#tSave').onclick = ()=>{
+    DB.data.exams.push({id:uid(),subject:m.box.querySelector('#tSub').value,type:m.box.querySelector('#tType').value,title:m.box.querySelector('#tTitle').value.trim(),questions:m.box.querySelector('#tQ').value.trim().split('\n\n').filter(l=>l.trim()),ts:Date.now()});
+    DB.save(); m.close(); renderExam(); toast('已从模板创建试卷');
+  };
+}
+
+function examSearch(){
+  const m = modal(`
+    <div class="p-6">
+      <h3 class="font-bold text-ink mb-4">在线检索试卷资源</h3>
+      <div class="flex gap-2 mb-4">
+        <input id="sKey" class="flex-1 border border-slate-200 rounded-lg p-2.5 text-sm" placeholder="输入关键词，如：第一单元 数学 检测">
+        <button class="px-4 py-2 rounded-lg text-sm text-white bg-brand hover:opacity-90" id="sBtn">${ICO.search} 检索</button>
+      </div>
+      <div id="sResult" class="space-y-2 max-h-72 overflow-y-auto"></div>
+      <div class="flex justify-end mt-4">
+        <button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" data-act="closeModal">关闭</button>
+      </div>
+    </div>`);
+  const sample = [
+    {title:'七年级数学上册 第一章 有理数 单元检测',subject:'数学',type:'单元检测',q:8},
+    {title:'八年级语文 第三单元 说明文 专项练习',subject:'语文',type:'专项练习',q:6},
+    {title:'九年级英语 Unit 3 单元习题',subject:'英语',type:'单元习题',q:10},
+    {title:'物理 力学基础 专项练习',subject:'物理',type:'专项练习',q:7},
+    {title:'历史 中国近代史 单元检测',subject:'历史',type:'单元检测',q:9},
+  ];
+  m.box.querySelector('#sBtn').onclick = ()=>{
+    const kw = m.box.querySelector('#sKey').value.trim();
+    const res = kw ? sample.filter(s=>s.title.includes(kw)||s.subject.includes(kw)) : sample;
+    m.box.querySelector('#sResult').innerHTML = res.length ? res.map((r,i)=>`
+      <div class="border border-slate-200 rounded-xl p-3 hover:bg-brandSoft/40 cursor-pointer" data-act="recombExam&${r.title}&${r.subject}&${r.type}&${r.q}">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="tag bg-brandSoft text-brand">${r.type}</span>
+          <span class="text-xs text-subink">${r.subject}</span>
+        </div>
+        <div class="text-sm font-medium text-ink">${r.title}</div>
+        <div class="text-xs text-subink mt-1">${r.q} 道题 · 点击重组生成同类试卷</div>
+      </div>`).join('') : '<div class="text-center text-subink text-sm py-6">未找到匹配资源</div>';
+  };
+  m.box.querySelector('#sBtn').click();
+}
+
+function recombExam(title,subject,type,q){
+  $('#modalRoot').innerHTML='';
+  const genQ = (n)=> Array.from({length:n},(_,i)=>{
+    const types = ['选择题','填空题','判断题','简答题','计算题'];
+    const t = types[i%types.length];
+    return `${i+1}.（${t}）${title} 第${i+1}题：请根据知识点完成作答。`;
+  });
+  DB.data.exams.push({id:uid(),subject,type,title:title+'（重组）',questions:genQ(q),ts:Date.now()});
+  DB.save(); renderExam(); toast('已重组生成同类试卷');
+}
+
+function viewExam(id){
+  const e = DB.data.exams.find(x=>x.id===id);
+  if(!e) return;
+  const m = modal(`
+    <div class="p-6">
+      <div class="flex items-center gap-2 mb-1">
+        <span class="tag bg-brandSoft text-brand">${esc(e.type)}</span>
+        <span class="text-xs text-subink">${esc(e.subject)}</span>
+      </div>
+      <h3 class="font-bold text-ink mb-3">${esc(e.title)}</h3>
+      <div class="space-y-3 max-h-72 overflow-y-auto text-sm text-ink">
+        ${e.questions.map((q,i)=>`<div class="border-l-2 border-brand/30 pl-3 whitespace-pre-wrap">${esc(q)}</div>`).join('')}
+      </div>
+      <div class="flex justify-between mt-4">
+        <button class="px-4 py-2 rounded-lg text-sm text-leaf bg-leafSoft hover:opacity-80" data-act="exportExam&${e.id}">${ICO.download} 导出</button>
+        <button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" data-act="closeModal">关闭</button>
+      </div>
+    </div>`);
+}
+
+function exportExam(id){
+  const e = DB.data.exams.find(x=>x.id===id);
+  if(!e) return;
+  exportCSV(`${e.title}.csv`, ['题号','内容'], e.questions.map((q,i)=>[i+1,q]));
+  toast('已导出');
+}
+
+function delExam(id){
+  confirmBox('确认删除该试卷？', ()=>{ DB.data.exams = DB.data.exams.filter(x=>x.id!==id); DB.save(); renderExam(); toast('已删除'); });
+}
+
+function genSimilar(id){
+  const e = DB.data.exams.find(x=>x.id===id);
+  if(!e) return;
+  const newQ = e.questions.map((q,i)=> q.replace(/第\d+题|第[\u4e00-\u9fa5]+题/,'') || `${i+1}. 同类型练习题 ${i+1}`);
+  DB.data.exams.push({id:uid(),subject:e.subject,type:e.type,title:e.title+'（同类）',questions:newQ.map((q,i)=>`${i+1}. ${q.replace(/^\d+\.\s*/,'')}`),ts:Date.now()});
+  DB.save(); renderExam(); toast('已生成同类试卷');
+}
+
+/* ========================================================
+   3. 背书表
+======================================================== */
+function renderRecite(){
+  const list = DB.data.recite;
+  const subtitle = `${list.length} 张背书表`;
+  $('#content').innerHTML = pageHeader('背书表', subtitle,
+    `${BTN.primary(ICO.plus+' 新建背书表',{act:'addRecite'})}`
+  ) + `
+    <div class="space-y-4 fade-in" id="reciteList">${
+      list.length ? list.map(r=>{
+        const total = r.rows.reduce((s,x)=>s+x.items.filter(Boolean).length,0);
+        const done = r.rows.reduce((s,x)=>s+x.items.filter(v=>v==='✓'||v==='√').length,0);
+        return `<div class="bg-white rounded-xl2 card-shadow p-4">
+          <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+            <div>
+              <span class="tag bg-leafSoft text-leaf mr-2">${esc(r.subject)}</span>
+              <span class="font-semibold text-ink text-sm">${esc(r.title)}</span>
+              <span class="text-xs text-subink ml-2">完成 ${done}/${total}</span>
+            </div>
+            <div class="flex gap-1.5">
+              <button data-act="editRecite&${r.id}" class="p-1.5 rounded-lg text-brand hover:bg-brandSoft">${ICO.edit}</button>
+              <button data-act="delRecite&${r.id}" class="p-1.5 rounded-lg text-rose hover:bg-roseSoft">${ICO.trash}</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[400px] text-sm">
+              <thead><tr class="text-xs text-subink border-b border-slate-100">
+                <th class="py-2 px-2 text-left font-medium">姓名</th>
+                ${r.items.map(it=>`<th class="py-2 px-2 text-center font-medium">${esc(it)}</th>`).join('')}
+              </tr></thead>
+              <tbody>${r.rows.map(row=>`<tr class="border-b border-slate-50">
+                <td class="py-2 px-2 font-medium text-ink">${esc(row.name)}</td>
+                ${row.items.map(v=>`<td class="py-2 px-2 text-center">${v==='✓'||v==='√'?'<span class="text-leaf">✓</span>':v==='✗'?'<span class="text-rose">✗</span>':v?`<span class="text-subink">${esc(v)}</span>`:'<span class="text-slate-300">—</span>'}</td>`).join('')}
+              </tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </div>`;
+      }).join('') : `<div class="py-12 text-center text-subink text-sm bg-white rounded-xl2 card-shadow">还没有背书表，点击「新建背书表」开始</div>`
+    }</div>`;
+}
+
+function addRecite(){
+  const students = DB.data.students;
+  const nameOpts = students.length ? students : [{name:'张明'},{name:'李华'},{name:'王芳'},{name:'赵磊'},{name:'陈静'}];
+  const m = modal(`
+    <div class="p-6">
+      <h3 class="font-bold text-ink mb-4">新建背书表</h3>
+      <div class="grid grid-cols-2 gap-3 mb-3">
+        <div><label class="block text-xs text-subink mb-1">学科</label>
+          <select id="rSub" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm">
+            ${['语文','数学','英语','物理','化学','政治','历史'].map(s=>`<option>${s}</option>`).join('')}
+          </select></div>
+        <div><label class="block text-xs text-subink mb-1">标题</label>
+          <input id="rTitle" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm" placeholder="如：第一单元背诵"></div>
+      </div>
+      <label class="block text-xs text-subink mb-1">背诵篇目（逗号分隔）</label>
+      <input id="rItems" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm mb-3" placeholder="如：静夜思,春晓,望庐山瀑布">
+      <label class="block text-xs text-subink mb-1">学生姓名（逗号分隔，默认从档案读取）</label>
+      <input id="rNames" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm mb-3" value="${nameOpts.map(s=>s.name).join(',')}">
+      <div class="flex justify-end gap-2 mt-4">
+        <button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" data-act="closeModal">取消</button>
+        <button class="px-4 py-2 rounded-lg text-sm text-white bg-brand hover:opacity-90" id="saveBtn">创建</button>
+      </div>
+    </div>`);
+  m.box.querySelector('#saveBtn').onclick = ()=>{
+    const subject = m.box.querySelector('#rSub').value;
+    const title = m.box.querySelector('#rTitle').value.trim() || '背书表';
+    const items = m.box.querySelector('#rItems').value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);
+    const names = m.box.querySelector('#rNames').value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);
+    if(!items.length){ toast('请输入背诵篇目','warn'); return; }
+    if(!names.length){ toast('请输入学生姓名','warn'); return; }
+    DB.data.recite.push({id:uid(),subject,title,items,rows:names.map(n=>({name:n,items:items.map(()=>false)})),ts:Date.now()});
+    DB.save(); m.close(); renderRecite(); toast('背书表已创建');
+  };
+}
+
+function editRecite(id){
+  const r = DB.data.recite.find(x=>x.id===id);
+  if(!r) return;
+  const m = modal(`
+    <div class="p-6">
+      <h3 class="font-bold text-ink mb-3">编辑背书表 · ${esc(r.title)}</h3>
+      <p class="text-xs text-subink mb-3">点击单元格切换状态：— → ✓（通过）→ ✗（未过）→ —</p>
+      <div class="overflow-x-auto max-h-64 border border-slate-200 rounded-lg">
+        <table class="w-full text-sm">
+          <thead class="sticky top-0 bg-slate-50"><tr>
+            <th class="py-2 px-2 text-left text-xs text-subink font-medium">姓名</th>
+            ${r.items.map(it=>`<th class="py-2 px-2 text-center text-xs text-subink font-medium">${esc(it)}</th>`).join('')}
+          </tr></thead>
+          <tbody>${r.rows.map((row,ri)=>`<tr class="border-t border-slate-100">
+            <td class="py-1.5 px-2 font-medium text-ink">${esc(row.name)}</td>
+            ${row.items.map((v,ci)=>`<td class="py-1.5 px-2 text-center cursor-pointer hover:bg-brandSoft/40" data-act="toggleRecite&${r.id}&${ri}&${ci}">${v==='✓'||v==='√'?'<span class="text-leaf">✓</span>':v==='✗'?'<span class="text-rose">✗</span>':'<span class="text-slate-300">—</span>'}</td>`).join('')}
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>
+      <div class="flex justify-end gap-2 mt-4">
+        <button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" data-act="closeAndRenderRecite">完成</button>
+      </div>
+    </div>`);
+  window._editReciteModal = m;
+}
+
+function toggleRecite(rid,ri,ci){
+  const r = DB.data.recite.find(x=>x.id===rid);
+  if(!r) return;
+  const cur = r.rows[ri].items[ci];
+  const seq = [false,'✓','✗'];
+  let idx = seq.indexOf(cur);
+  if(idx<0) idx = -1;
+  r.rows[ri].items[ci] = seq[(idx+1)%3];
+  DB.save();
+  // 刷新弹窗内容
+  editRecite(rid);
+}
+
+function delRecite(id){
+  confirmBox('确认删除该背书表？', ()=>{ DB.data.recite = DB.data.recite.filter(x=>x.id!==id); DB.save(); renderRecite(); toast('已删除'); });
+}
+
+/* ========================================================
+   4. 学生档案
+======================================================== */
+function renderStudents(){
+  const list = DB.data.students;
+  const subtitle = `共 ${list.length} 名学生`;
+  $('#content').innerHTML = pageHeader('学生档案', subtitle,
+    `${BTN.ghost(ICO.upload+' 一键导入',{act:'importStudents'})}
+     ${BTN.ghost(ICO.download+' 导出',{act:'exportStudents'})}
+     ${BTN.primary(ICO.plus+' 添加',{act:'addStudent'})}`
+  ) + `
+    <div class="bg-white rounded-xl2 card-shadow overflow-hidden fade-in">
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[760px] text-sm">
+          <thead><tr class="text-xs text-subink bg-slate-50/80">
+            <th class="py-2.5 px-3 text-left font-medium">姓名</th>
+            <th class="py-2.5 px-3 text-left font-medium">性别</th>
+            <th class="py-2.5 px-3 text-left font-medium">出生年月</th>
+            <th class="py-2.5 px-3 text-left font-medium">家长姓名</th>
+            <th class="py-2.5 px-3 text-left font-medium">联系方式</th>
+            <th class="py-2.5 px-3 text-left font-medium">家庭情况</th>
+            <th class="py-2.5 px-3 text-left font-medium">家庭住址</th>
+            <th class="py-2.5 px-3 text-left font-medium">操作</th>
+          </tr></thead>
+          <tbody>${
+            list.length ? list.map(s=>`<tr class="border-b border-slate-100 hover:bg-slate-50/60">
+              <td class="py-2 px-3 font-medium text-ink">${esc(s.name)}${s.special?`<span class="tag bg-roseSoft text-rose ml-1">${esc(s.special)}</span>`:''}</td>
+              <td class="py-2 px-3 text-subink">${esc(s.gender)}</td>
+              <td class="py-2 px-3 text-subink">${esc(s.birth)}</td>
+              <td class="py-2 px-3 text-subink">${esc(s.parent)}</td>
+              <td class="py-2 px-3 text-subink">${esc(s.phone)}</td>
+              <td class="py-2 px-3 text-subink">${esc(s.family)}</td>
+              <td class="py-2 px-3 text-subink max-w-[120px] truncate" title="${esc(s.addr)}">${esc(s.addr)}</td>
+              <td class="py-2 px-3"><div class="flex gap-1">
+                <button data-act="editStudent&${s.id}" class="p-1.5 rounded-lg text-brand hover:bg-brandSoft">${ICO.edit}</button>
+                <button data-act="delStudent&${s.id}" class="p-1.5 rounded-lg text-rose hover:bg-roseSoft">${ICO.trash}</button>
+              </div></td>
+            </tr>`).join('') : `<tr><td colspan="8" class="py-12 text-center text-subink">还没有学生档案，点击「一键导入」或「添加」</td></tr>`
+          }</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+const STUDENT_FIELDS = ['姓名','性别','出生年月','家长姓名','联系方式','家庭情况','家庭住址','特殊情况'];
+
+function studentForm(s={}){
+  return `
+    <div class="grid grid-cols-2 gap-3">
+      <div><label class="block text-xs text-subink mb-1">姓名</label><input id="fName" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm" value="${esc(s.name||'')}"></div>
+      <div><label class="block text-xs text-subink mb-1">性别</label><select id="fGender" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm"><option value="男" ${s.gender==='男'?'selected':''}>男</option><option value="女" ${s.gender==='女'?'selected':''}>女</option></select></div>
+      <div><label class="block text-xs text-subink mb-1">出生年月</label><input id="fBirth" type="month" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm" value="${esc(s.birth||'')}"></div>
+      <div><label class="block text-xs text-subink mb-1">家长姓名</label><input id="fParent" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm" value="${esc(s.parent||'')}"></div>
+      <div><label class="block text-xs text-subink mb-1">联系方式</label><input id="fPhone" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm" value="${esc(s.phone||'')}"></div>
+      <div><label class="block text-xs text-subink mb-1">家庭情况</label><input id="fFamily" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm" value="${esc(s.family||'')}" placeholder="如：一家四口"></div>
+      <div class="col-span-2"><label class="block text-xs text-subink mb-1">家庭住址</label><input id="fAddr" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm" value="${esc(s.addr||'')}"></div>
+      <div class="col-span-2"><label class="block text-xs text-subink mb-1">特殊情况（选填）</label>
+        <select id="fSpecial" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm">
+          <option value="">无</option>
+          ${['单亲','孤儿','低保','脱贫户','贫困'].map(o=>`<option ${s.special===o?'selected':''}>${o}</option>`).join('')}
+        </select></div>
+    </div>`;
+}
+function readStudentForm(){
+  return {
+    name: $('#fName').value.trim(),
+    gender: $('#fGender').value,
+    birth: $('#fBirth').value,
+    parent: $('#fParent').value.trim(),
+    phone: $('#fPhone').value.trim(),
+    family: $('#fFamily').value.trim(),
+    addr: $('#fAddr').value.trim(),
+    special: $('#fSpecial').value,
+  };
+}
+
+function addStudent(){
+  const m = modal(`<div class="p-6">
+    <h3 class="font-bold text-ink mb-4">添加学生</h3>
+    ${studentForm()}
+    <div class="flex justify-end gap-2 mt-4">
+      <button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" data-act="closeModal">取消</button>
+      <button class="px-4 py-2 rounded-lg text-sm text-white bg-brand hover:opacity-90" id="saveBtn">保存</button>
+    </div></div>`);
+  m.box.querySelector('#saveBtn').onclick = ()=>{
+    const s = readStudentForm();
+    if(!s.name){ toast('请填写姓名','warn'); return; }
+    DB.data.students.push({id:uid(),...s});
+    DB.save(); m.close(); renderStudents(); toast('已添加');
+  };
+}
+
+function editStudent(id){
+  const s = DB.data.students.find(x=>x.id===id);
+  if(!s) return;
+  const m = modal(`<div class="p-6">
+    <h3 class="font-bold text-ink mb-4">修改学生信息</h3>
+    ${studentForm(s)}
+    <div class="flex justify-end gap-2 mt-4">
+      <button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" data-act="closeModal">取消</button>
+      <button class="px-4 py-2 rounded-lg text-sm text-white bg-brand hover:opacity-90" id="saveBtn">保存</button>
+    </div></div>`);
+  m.box.querySelector('#saveBtn').onclick = ()=>{
+    Object.assign(s, readStudentForm());
+    DB.save(); m.close(); renderStudents(); toast('已修改');
+  };
+}
+
+function delStudent(id){
+  confirmBox('确认删除该学生档案？', ()=>{ DB.data.students = DB.data.students.filter(x=>x.id!==id); DB.save(); renderStudents(); toast('已删除'); });
+}
+
+function importStudents(){
+  const m = modal(`<div class="p-6">
+    <h3 class="font-bold text-ink mb-3">一键导入学生信息</h3>
+    <p class="text-xs text-subink mb-3">上传 CSV 文件，表头需包含：${STUDENT_FIELDS.join('、')}（特殊情况可留空）</p>
+    <div class="flex gap-2">
+      <input type="file" accept=".csv" id="csvFile" class="hidden">
+      <button class="px-4 py-2 rounded-lg text-sm text-white bg-brand hover:opacity-90" data-act="triggerCsvFile">选择CSV文件</button>
+      <button class="px-4 py-2 rounded-lg text-sm text-leaf bg-leafSoft hover:opacity-80" data-act="loadSampleStudents">载入示例数据</button>
+    </div>
+    <div id="csvHint" class="mt-3 text-xs text-subink"></div>
+    <div class="flex justify-end mt-4">
+      <button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" data-act="closeModal">关闭</button>
+    </div></div>`);
+  m.box.querySelector('#csvFile').onchange = (e)=>{
+    const f = e.target.files[0]; if(!f) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      const rows = parseCSV(reader.result);
+      if(rows.length<2){ m.box.querySelector('#csvHint').textContent='文件内容为空'; return; }
+      const header = rows[0].map(h=>h.trim());
+      const idx = {};
+      STUDENT_FIELDS.forEach(f=> idx[f] = header.findIndex(h=>h.includes(f)));
+      let count=0;
+      for(let i=1;i<rows.length;i++){
+        const r = rows[i];
+        if(!r[idx['姓名']]) continue;
+        DB.data.students.push({
+          id:uid(), name:r[idx['姓名']]||'', gender:r[idx['性别']]||'男', birth:r[idx['出生年月']]||'',
+          parent:r[idx['家长姓名']]||'', phone:r[idx['联系方式']]||'', family:r[idx['家庭情况']]||'',
+          addr:r[idx['家庭住址']]||'', special:r[idx['特殊情况']]||''
+        });
+        count++;
+      }
+      DB.save(); m.close(); renderStudents(); toast(`已导入 ${count} 名学生`);
+    };
+    reader.readAsText(f,'utf-8');
+  };
+}
+
+function loadSampleStudents(){
+  $('#modalRoot').innerHTML=''; // 安全关闭可能存在的弹窗
+  const sample = [
+    ['张明','男','2012-03','张父','13800001111','一家三口','阳光小区1栋201',''],
+    ['李华','女','2012-05','李母','13800002222','单亲','花园路5号','单亲'],
+    ['王芳','女','2012-01','王父','13800003333','一家四口','幸福路18号',''],
+    ['赵磊','男','2012-07','赵母','13800004444','一家三口','建设街30号',''],
+    ['陈静','女','2012-09','陈父','13800005555','低保家庭','和平巷7号','低保'],
+    ['刘洋','男','2012-02','刘父','13800006666','一家五口','文化路9号',''],
+    ['孙悦','女','2012-04','孙母','13800007777','脱贫户','光明路12号','脱贫户'],
+    ['周婷','女','2012-06','周父','13800008888','一家三口','前进街55号',''],
+    ['吴昊','男','2012-08','吴母','13800009999','一家四口','青年路3号',''],
+    ['郑爽','女','2012-10','郑父','13800000000','一家三口','新华路21号',''],
+  ];
+  sample.forEach(r=>{
+    DB.data.students.push({id:uid(),name:r[0],gender:r[1],birth:r[2],parent:r[3],phone:r[4],family:r[5],addr:r[6],special:r[7]});
+  });
+  DB.save(); renderStudents(); toast(`已载入 ${sample.length} 名示例学生`);
+}
+
+function exportStudents(){
+  if(!DB.data.students.length){ toast('暂无数据','warn'); return; }
+  exportCSV('学生档案.csv', STUDENT_FIELDS,
+    DB.data.students.map(s=>[s.name,s.gender,s.birth,s.parent,s.phone,s.family,s.addr,s.special]));
+  toast('已导出');
+}
+
+/* ========================================================
+   5. 成绩管理
+======================================================== */
+function renderScores(){
+  const list = DB.data.scores;
+  const students = DB.data.students;
+  const subtitle = `${list.length} 次考试记录`;
+  $('#content').innerHTML = pageHeader('成绩管理', subtitle,
+    `${BTN.ghost(ICO.upload+' 一键导入',{act:'importScores'})}
+     ${BTN.ghost(ICO.download+' 导出',{act:'exportScores'})}
+     ${BTN.primary(ICO.plus+' 录入成绩',{act:'addScore'})}`
+  ) + `
+    <div class="space-y-4 fade-in" id="scoreList">${
+      list.length ? list.map(ex=>{
+        const rows = ex.rows;
+        const allScores = rows.map(r=>parseFloat(r.score)).filter(n=>!isNaN(n));
+        const avg = allScores.length ? (allScores.reduce((a,b)=>a+b,0)/allScores.length).toFixed(1) : 0;
+        const max = allScores.length ? Math.max(...allScores) : 0;
+        const min = allScores.length ? Math.min(...allScores) : 0;
+        return `<div class="bg-white rounded-xl2 card-shadow p-4">
+          <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+            <div class="flex items-center gap-2">
+              <span class="tag bg-roseSoft text-rose">${esc(ex.subject)}</span>
+              <span class="font-semibold text-ink text-sm">${esc(ex.title)}</span>
+              <span class="text-xs text-subink">${esc(ex.term)}</span>
+            </div>
+            <div class="flex gap-1.5">
+              <button data-act="analyzeScore&${ex.id}" class="px-3 py-1.5 rounded-lg text-xs text-brand bg-brandSoft hover:opacity-80">分析</button>
+              <button data-act="delScore&${ex.id}" class="px-3 py-1.5 rounded-lg text-xs text-rose bg-roseSoft hover:opacity-80">删除</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 mb-3">
+            <div class="bg-brandSoft rounded-lg p-2 text-center"><div class="text-xs text-subink">平均分</div><div class="text-lg font-bold text-brand">${avg}</div></div>
+            <div class="bg-leafSoft rounded-lg p-2 text-center"><div class="text-xs text-subink">最高分</div><div class="text-lg font-bold text-leaf">${max}</div></div>
+            <div class="bg-warmSoft rounded-lg p-2 text-center"><div class="text-xs text-subink">最低分</div><div class="text-lg font-bold text-warm">${min}</div></div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm min-w-[300px]">
+              <thead><tr class="text-xs text-subink border-b border-slate-100"><th class="py-2 px-3 text-left font-medium">姓名</th><th class="py-2 px-3 text-left font-medium">成绩</th></tr></thead>
+              <tbody>${rows.map(r=>`<tr class="border-b border-slate-50"><td class="py-1.5 px-3 text-ink">${esc(r.name)}</td><td class="py-1.5 px-3 font-medium text-ink">${esc(r.score)}</td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </div>`;
+      }).join('') : `<div class="py-12 text-center text-subink text-sm bg-white rounded-xl2 card-shadow">还没有成绩记录，点击「录入成绩」或「一键导入」</div>`
+    }</div>`;
+}
+
+function addScore(){
+  const students = DB.data.students;
+  const names = students.length ? students.map(s=>s.name) : ['张明','李华','王芳','赵磊','陈静'];
+  const m = modal(`<div class="p-6">
+    <h3 class="font-bold text-ink mb-4">录入成绩</h3>
+    <div class="grid grid-cols-3 gap-3 mb-3">
+      <div><label class="block text-xs text-subink mb-1">学科</label><select id="sSub" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm">${['语文','数学','英语','物理','化学','生物','政治','历史','地理'].map(s=>`<option>${s}</option>`).join('')}</select></div>
+      <div><label class="block text-xs text-subink mb-1">学期</label><select id="sTerm" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm">${['2025春','2025秋','2026春','2026秋'].map(s=>`<option>${s}</option>`).join('')}</select></div>
+      <div><label class="block text-xs text-subink mb-1">考试名称</label><input id="sTitle" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm" placeholder="如：期中考试"></div>
+    </div>
+    <div class="max-h-64 overflow-y-auto border border-slate-200 rounded-lg">
+      ${names.map(n=>`<div class="flex items-center gap-3 px-3 py-2 border-b border-slate-50 last:border-0">
+        <span class="text-sm text-ink w-20 flex-shrink-0">${esc(n)}</span>
+        <input class="score-in flex-1 border border-slate-200 rounded-lg p-1.5 text-sm" data-name="${esc(n)}" placeholder="成绩">
+      </div>`).join('')}
+    </div>
+    <div class="flex justify-end gap-2 mt-4">
+      <button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" data-act="closeModal">取消</button>
+      <button class="px-4 py-2 rounded-lg text-sm text-white bg-brand hover:opacity-90" id="saveBtn">保存</button>
+    </div></div>`);
+  m.box.querySelector('#saveBtn').onclick = ()=>{
+    const subject = m.box.querySelector('#sSub').value;
+    const term = m.box.querySelector('#sTerm').value;
+    const title = m.box.querySelector('#sTitle').value.trim() || '考试';
+    const rows = [...m.box.querySelectorAll('.score-in')].map(inp=>({name:inp.dataset.name, score:inp.value.trim()})).filter(r=>r.score);
+    if(!rows.length){ toast('请至少录入一名学生成绩','warn'); return; }
+    DB.data.scores.push({id:uid(),subject,term,title,rows,ts:Date.now()});
+    DB.save(); m.close(); renderScores(); toast('成绩已保存');
+  };
+}
+
+function importScores(){
+  const m = modal(`<div class="p-6">
+    <h3 class="font-bold text-ink mb-3">一键导入成绩</h3>
+    <p class="text-xs text-subink mb-3">CSV格式：第一行表头为 学科,学期,名称,姓名,成绩</p>
+    <div class="flex gap-2">
+      <input type="file" accept=".csv" id="scFile" class="hidden">
+      <button class="px-4 py-2 rounded-lg text-sm text-white bg-brand hover:opacity-90" data-act="triggerScFile">选择CSV</button>
+      <button class="px-4 py-2 rounded-lg text-sm text-leaf bg-leafSoft hover:opacity-80" data-act="loadSampleScores">载入示例</button>
+    </div>
+    <div id="scHint" class="mt-3 text-xs text-subink"></div>
+    <div class="flex justify-end mt-4"><button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" data-act="closeModal">关闭</button></div>
+  </div>`);
+  m.box.querySelector('#scFile').onchange = (e)=>{
+    const f=e.target.files[0]; if(!f) return;
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const rows=parseCSV(reader.result);
+      if(rows.length<2){ m.box.querySelector('#scHint').textContent='内容为空'; return; }
+      const header=rows[0].map(h=>h.trim());
+      const fi={subject:header.findIndex(h=>h.includes('学科')),term:header.findIndex(h=>h.includes('学期')),title:header.findIndex(h=>h.includes('名称')),name:header.findIndex(h=>h.includes('姓名')),score:header.findIndex(h=>h.includes('成绩'))};
+      // 按学科+学期+名称分组
+      const groups={};
+      for(let i=1;i<rows.length;i++){
+        const r=rows[i];
+        const key=`${r[fi.subject]}|${r[fi.term]}|${r[fi.title]}`;
+        if(!groups[key]) groups[key]={subject:r[fi.subject],term:r[fi.term],title:r[fi.title],rows:[]};
+        groups[key].rows.push({name:r[fi.name],score:r[fi.score]});
+      }
+      let cnt=0;
+      Object.values(groups).forEach(g=>{ DB.data.scores.push({id:uid(),...g,ts:Date.now()}); cnt++; });
+      DB.save(); m.close(); renderScores(); toast(`已导入 ${cnt} 次考试`);
+    };
+    reader.readAsText(f,'utf-8');
+  };
+}
+
+function loadSampleScores(){
+  $('#modalRoot').innerHTML=''; // 安全关闭弹窗
+  const students = DB.data.students;
+  const names = students.length ? students.map(s=>s.name) : ['张明','李华','王芳','赵磊','陈静','刘洋','孙悦','周婷','吴昊','郑爽'];
+  const exams = [{subject:'数学',term:'2025秋',title:'期中考试'},{subject:'数学',term:'2025秋',title:'期末考试'},{subject:'语文',term:'2025秋',title:'期中考试'}];
+  exams.forEach(ex=>{
+    DB.data.scores.push({id:uid(),...ex,rows:names.map(n=>({name:n,score:Math.floor(60+Math.random()*40)})),ts:Date.now()});
+  });
+  DB.save(); renderScores(); toast('已载入示例成绩');
+}
+
+function analyzeScore(id){
+  const ex = DB.data.scores.find(x=>x.id===id);
+  if(!ex) return;
+  // 找同一学科的其他考试做进退对比
+  const sameSubject = DB.data.scores.filter(x=>x.subject===ex.subject).sort((a,b)=>a.ts-b.ts);
+  const exIdx = sameSubject.findIndex(x=>x.id===ex.id);
+  const prev = exIdx>0 ? sameSubject[exIdx-1] : null;
+
+  const rows = ex.rows;
+  const scores = rows.map(r=>({name:r.name,score:parseFloat(r.score)})).filter(x=>!isNaN(x.score));
+  const avg = scores.reduce((a,b)=>a+b.score,0)/scores.length;
+  const sorted = [...scores].sort((a,b)=>b.score-a.score);
+  const rank = name => sorted.findIndex(x=>x.name===name)+1;
+
+  const detail = rows.map(r=>{
+    const sc = parseFloat(r.score);
+    const rnk = rank(r.name);
+    let trend='';
+    if(prev){
+      const prevScore = prev.rows.find(x=>x.name===r.name);
+      if(prevScore){
+        const diff = sc - parseFloat(prevScore.score);
+        trend = diff>0?`<span class="text-leaf">↑${diff.toFixed(1)}</span>`:diff<0?`<span class="text-rose">↓${Math.abs(diff).toFixed(1)}</span>`:`<span class="text-subink">—</span>`;
+      }
+    }
+    return `<tr class="border-b border-slate-50">
+      <td class="py-2 px-3 text-ink font-medium">${esc(r.name)}</td>
+      <td class="py-2 px-3 text-ink">${esc(r.score)}</td>
+      <td class="py-2 px-3 text-subink">${rnk}</td>
+      <td class="py-2 px-3">${sc>avg?`<span class="text-leaf">高于均分 ${(sc-avg).toFixed(1)}</span>`:sc<avg?`<span class="text-warm">低于均分 ${(avg-sc).toFixed(1)}</span>`:'<span class="text-subink">等于均分</span>'}</td>
+      <td class="py-2 px-3">${trend||'<span class="text-subink">—</span>'}</td>
+    </tr>`;
+  }).join('');
+
+  const m = modal(`<div class="p-6 w-[640px] max-w-[92vw]">
+    <div class="flex items-center gap-2 mb-1">
+      <span class="tag bg-roseSoft text-rose">${esc(ex.subject)}</span>
+      <span class="text-xs text-subink">${esc(ex.term)}</span>
+    </div>
+    <h3 class="font-bold text-ink mb-3">${esc(ex.title)} · 成绩分析</h3>
+    <div class="grid grid-cols-4 gap-2 mb-4">
+      <div class="bg-brandSoft rounded-lg p-2 text-center"><div class="text-xs text-subink">参考人数</div><div class="text-lg font-bold text-brand">${scores.length}</div></div>
+      <div class="bg-leafSoft rounded-lg p-2 text-center"><div class="text-xs text-subink">平均分</div><div class="text-lg font-bold text-leaf">${avg.toFixed(1)}</div></div>
+      <div class="bg-warmSoft rounded-lg p-2 text-center"><div class="text-xs text-subink">及格率</div><div class="text-lg font-bold text-warm">${(scores.filter(x=>x.score>=60).length/scores.length*100).toFixed(0)}%</div></div>
+      <div class="bg-grapeSoft rounded-lg p-2 text-center"><div class="text-xs text-subink">优秀率</div><div class="text-lg font-bold text-grape">${(scores.filter(x=>x.score>=85).length/scores.length*100).toFixed(0)}%</div></div>
+    </div>
+    ${prev?`<p class="text-xs text-subink mb-2">与上次「${esc(prev.title)}」对比进退情况：</p>`:'<p class="text-xs text-subink mb-2">暂无历史考试数据可对比</p>'}
+    <div class="overflow-x-auto max-h-60 border border-slate-200 rounded-lg">
+      <table class="w-full text-sm min-w-[460px]">
+        <thead class="sticky top-0 bg-slate-50"><tr class="text-xs text-subink">
+          <th class="py-2 px-3 text-left font-medium">姓名</th><th class="py-2 px-3 text-left font-medium">成绩</th><th class="py-2 px-3 text-left font-medium">班级排名</th><th class="py-2 px-3 text-left font-medium">与均分差</th><th class="py-2 px-3 text-left font-medium">进退</th>
+        </tr></thead>
+        <tbody>${detail}</tbody>
+      </table>
+    </div>
+    <div class="flex justify-end mt-4">
+      <button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" data-act="closeModal">关闭</button>
+    </div>
+  </div>`);
+}
+
+function exportScores(){
+  if(!DB.data.scores.length){ toast('暂无数据','warn'); return; }
+  const rows=[];
+  DB.data.scores.forEach(ex=>ex.rows.forEach(r=>rows.push([ex.subject,ex.term,ex.title,r.name,r.score])));
+  exportCSV('成绩汇总.csv',['学科','学期','名称','姓名','成绩'],rows);
+  toast('已导出');
+}
+
+function delScore(id){
+  confirmBox('确认删除该次考试成绩？',()=>{DB.data.scores=DB.data.scores.filter(x=>x.id!==id);DB.save();renderScores();toast('已删除');});
+}
+
+/* ========================================================
+   6. 积分管理
+======================================================== */
+function renderPoints(){
+  const list = DB.data.points;
+  const total = list.reduce((s,x)=>s+(x.amount||0),0);
+  const subtitle = `新增 ${total} 积分 · ${list.length} 条记录`;
+  $('#content').innerHTML = pageHeader('积分管理', subtitle,
+    `${BTN.ghost(ICO.download+' 导出',{act:'exportPoints'})}
+     ${BTN.warm('记录积分',{act:'addPoint'})}`
+  ) + `
+    <div class="bg-white rounded-xl2 card-shadow overflow-hidden fade-in">
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[480px] text-sm">
+          <thead><tr class="text-xs text-subink bg-slate-50/80">
+            <th class="py-2.5 px-3 text-left font-medium">姓名</th>
+            <th class="py-2.5 px-3 text-left font-medium">积分</th>
+            <th class="py-2.5 px-3 text-left font-medium">原因</th>
+            <th class="py-2.5 px-3 text-left font-medium">时间</th>
+            <th class="py-2.5 px-3 text-left font-medium">操作</th>
+          </tr></thead>
+          <tbody>${
+            list.length ? list.map(p=>`<tr class="border-b border-slate-100 hover:bg-slate-50/60">
+              <td class="py-2 px-3 font-medium text-ink">${esc(p.name)}</td>
+              <td class="py-2 px-3"><span class="${p.amount>=0?'text-leaf':'text-rose'} font-semibold">${p.amount>=0?'+':''}${p.amount}</span></td>
+              <td class="py-2 px-3 text-subink">${esc(p.reason)}</td>
+              <td class="py-2 px-3 text-subink">${fmtDate(p.ts)}</td>
+              <td class="py-2 px-3"><button data-act="delPoint&${p.id}" class="p-1.5 rounded-lg text-rose hover:bg-roseSoft">${ICO.trash}</button></td>
+            </tr>`).join('') : `<tr><td colspan="5" class="py-12 text-center text-subink">还没有积分记录，点击「记录积分」开始</td></tr>`
+          }</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function addPoint(){
+  const students = DB.data.students;
+  const names = students.length ? students.map(s=>s.name) : ['张明','李华','王芳','赵磊','陈静'];
+  const m = modal(`<div class="p-6">
+    <h3 class="font-bold text-ink mb-4">记录积分</h3>
+    <div class="space-y-3">
+      <div><label class="block text-xs text-subink mb-1">学生</label>
+        <select id="pName" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm">${names.map(n=>`<option>${esc(n)}</option>`).join('')}</select></div>
+      <div><label class="block text-xs text-subink mb-1">积分（正数加分，负数减分）</label>
+        <input id="pAmount" type="number" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm" value="2"></div>
+      <div><label class="block text-xs text-subink mb-1">原因</label>
+        <select id="pReason" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm">
+          ${['课堂积极发言','作业优秀','帮助同学','遵守纪律','考试进步','卫生表现好','迟到','作业未完成','课堂违纪','其他'].map(r=>`<option>${r}</option>`).join('')}
+        </select></div>
+    </div>
+    <div class="flex justify-end gap-2 mt-4">
+      <button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" data-act="closeModal">取消</button>
+      <button class="px-4 py-2 rounded-lg text-sm text-white bg-warm hover:opacity-90" id="saveBtn">记录</button>
+    </div></div>`);
+  m.box.querySelector('#saveBtn').onclick = ()=>{
+    const name = m.box.querySelector('#pName').value;
+    const amount = parseInt(m.box.querySelector('#pAmount').value);
+    const reason = m.box.querySelector('#pReason').value;
+    if(isNaN(amount)){ toast('请输入有效积分','warn'); return; }
+    DB.data.points.push({id:uid(),name,amount,reason,ts:Date.now()});
+    DB.save(); m.close(); renderPoints(); toast(`已记录 ${amount>0?'+':''}${amount} 积分`);
+  };
+}
+
+function delPoint(id){
+  DB.data.points = DB.data.points.filter(x=>x.id!==id);
+  DB.save(); renderPoints(); toast('已删除');
+}
+
+function exportPoints(){
+  if(!DB.data.points.length){ toast('暂无数据','warn'); return; }
+  exportCSV('积分记录.csv',['姓名','积分','原因','时间'],DB.data.points.map(p=>[p.name,p.amount,p.reason,fmtFull(p.ts)]));
+  toast('已导出');
+}
+
+/* ========================================================
+   7. 座位表
+======================================================== */
+function renderSeats(){
+  const s = DB.data.seats;
+  const students = DB.data.students;
+  const subtitle = `${s.rows}排 × ${s.cols}列`;
+  $('#content').innerHTML = pageHeader('座位表', subtitle,
+    `${BTN.ghost('重新排座',{act:'autoSeats'})}
+     ${BTN.ghost('调整行列',{act:'adjustSeats'})}
+     ${BTN.primary(ICO.download+' 导出',{act:'exportSeats'})}`
+  ) + `
+    <div class="bg-white rounded-xl2 card-shadow p-5 fade-in">
+      <div class="text-center text-xs text-subink mb-3">讲 台 ↑</div>
+      <div class="overflow-x-auto">
+        <table class="mx-auto text-sm" id="seatTable">
+          ${s.layout.length ? s.layout.map((row,ri)=>`<tr>${row.map((name,ci)=>{
+            const st = students.find(x=>x.name===name);
+            const specialTag = st&&st.special ? `<span class="tag bg-roseSoft text-rose text-[10px]">${esc(st.special)}</span>` : '';
+            return `<td class="p-1"><div class="seat-cell w-20 h-16 rounded-lg border border-slate-200 flex flex-col items-center justify-center cursor-pointer hover:border-brand hover:bg-brandSoft/30 ${name?'bg-white':'bg-slate-50'}" data-act="editSeat&${ri}&${ci}">
+              ${name?`<span class="text-sm font-medium text-ink">${esc(name)}</span>${specialTag}`:'<span class="text-slate-300 text-xs">空位</span>'}
+            </div></td>`;
+          }).join('')}</tr>`).join('') : '<tr><td class="py-12 text-center text-subink">点击「重新排座」自动生成</td></tr>'}
+        </table>
+      </div>
+    </div>`;
+}
+
+function autoSeats(){
+  const students = DB.data.students;
+  if(!students.length){ toast('请先在学生档案中添加学生','warn'); return; }
+  const s = DB.data.seats;
+  const names = students.map(x=>x.name);
+  const total = s.rows * s.cols;
+  // 填充空位
+  while(names.length < total) names.push('');
+  // 裁剪
+  const layout = [];
+  for(let r=0;r<s.rows;r++){ layout.push(names.slice(r*s.cols,(r+1)*s.cols)); }
+  s.layout = layout;
+  DB.save(); renderSeats(); toast('已自动排座');
+}
+
+function adjustSeats(){
+  const s = DB.data.seats;
+  const m = modal(`<div class="p-6">
+    <h3 class="font-bold text-ink mb-4">调整行列</h3>
+    <div class="grid grid-cols-2 gap-4">
+      <div><label class="block text-xs text-subink mb-1">排数（行）</label><input id="aRows" type="number" min="1" max="12" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm" value="${s.rows}"></div>
+      <div><label class="block text-xs text-subink mb-1">列数</label><input id="aCols" type="number" min="1" max="10" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm" value="${s.cols}"></div>
+    </div>
+    <div class="flex justify-end gap-2 mt-4">
+      <button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" data-act="closeModal">取消</button>
+      <button class="px-4 py-2 rounded-lg text-sm text-white bg-brand hover:opacity-90" id="saveBtn">应用并重新排座</button>
+    </div></div>`);
+  m.box.querySelector('#saveBtn').onclick = ()=>{
+    s.rows = Math.max(1,parseInt(m.box.querySelector('#aRows').value)||6);
+    s.cols = Math.max(1,parseInt(m.box.querySelector('#aCols').value)||5);
+    DB.save(); m.close(); autoSeats();
+  };
+}
+
+function editSeat(r,c){
+  const s = DB.data.seats;
+  const students = DB.data.students;
+  const current = s.layout[r] && s.layout[r][c] ? s.layout[r][c] : '';
+  const allNames = students.map(x=>x.name);
+  const m = modal(`<div class="p-6">
+    <h3 class="font-bold text-ink mb-3">编辑座位 · 第${r+1}排第${c+1}列</h3>
+    <label class="block text-xs text-subink mb-1">安排学生</label>
+    <select id="seatName" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm">
+      <option value="">空位</option>
+      ${allNames.map(n=>`<option ${n===current?'selected':''}>${esc(n)}</option>`).join('')}
+    </select>
+    <div class="flex justify-end gap-2 mt-4">
+      <button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" data-act="closeModal">取消</button>
+      <button class="px-4 py-2 rounded-lg text-sm text-white bg-brand hover:opacity-90" id="saveBtn">保存</button>
+    </div></div>`);
+  m.box.querySelector('#saveBtn').onclick = ()=>{
+    const name = m.box.querySelector('#seatName').value;
+    // 如果该学生已在其他位置，先清空
+    if(name){
+      for(let i=0;i<s.layout.length;i++) for(let j=0;j<s.layout[i].length;j++) if(s.layout[i][j]===name) s.layout[i][j]='';
+    }
+    if(!s.layout[r]) s.layout[r]=[];
+    s.layout[r][c] = name;
+    DB.save(); m.close(); renderSeats(); toast('已更新');
+  };
+}
+
+function exportSeats(){
+  const s = DB.data.seats;
+  if(!s.layout.length){ toast('暂无座位表','warn'); return; }
+  const rows = s.layout.map((row,ri)=>[`第${ri+1}排`,...row.map(n=>n||'空')]);
+  const header = ['排/列',...Array.from({length:s.cols},(_,i)=>`第${i+1}列`)];
+  exportCSV('座位表.csv',header,rows);
+  toast('已导出');
+}
+
+/* ========================================================
+   8. 请假记录
+======================================================== */
+function renderLeave(){
+  const list = DB.data.leaves;
+  const activeCount = list.filter(l=>l.status==='active').length;
+  const subtitle = `新增 ${activeCount} 请假人数 · 共 ${list.length} 条记录`;
+  // 学期统计
+  const now = new Date();
+  const currentTerm = (now.getMonth()>=8||now.getMonth()<2) ? `${now.getFullYear()-(now.getMonth()<2?1:0)}秋` : `${now.getFullYear()}春`;
+  const termList = list.filter(l=>(l.term||'').includes(currentTerm.slice(0,4))||true);
+
+  $('#content').innerHTML = pageHeader('请假记录', subtitle,
+    `${BTN.ghost(ICO.download+' 导出',{act:'exportLeave'})}
+     ${BTN.warm('登记请假',{act:'addLeave'})}`
+  ) + `
+    <div class="bg-white rounded-xl2 card-shadow p-4 mb-4 fade-in">
+      <h4 class="text-sm font-semibold text-ink mb-3">学期统计</h4>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+        ${(() => {
+          const terms={};
+          list.forEach(l=>{ const t=l.term||'未分学期'; terms[t]=(terms[t]||0)+1; });
+          const entries = Object.entries(terms);
+          return entries.length ? entries.map(([t,c])=>`<div class="bg-grapeSoft rounded-lg p-2.5 text-center"><div class="text-xs text-subink">${esc(t)}</div><div class="text-lg font-bold text-grape">${c}<span class="text-xs font-normal ml-1">人次</span></div></div>`).join('') : '<div class="col-span-4 text-center text-subink text-sm py-3">暂无数据</div>';
+        })()}
+      </div>
+    </div>
+    <div class="bg-white rounded-xl2 card-shadow overflow-hidden fade-in">
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[680px] text-sm">
+          <thead><tr class="text-xs text-subink bg-slate-50/80">
+            <th class="py-2.5 px-3 text-left font-medium">姓名</th>
+            <th class="py-2.5 px-3 text-left font-medium">类型</th>
+            <th class="py-2.5 px-3 text-left font-medium">起始</th>
+            <th class="py-2.5 px-3 text-left font-medium">结束</th>
+            <th class="py-2.5 px-3 text-left font-medium">天数</th>
+            <th class="py-2.5 px-3 text-left font-medium">原因</th>
+            <th class="py-2.5 px-3 text-left font-medium">状态</th>
+            <th class="py-2.5 px-3 text-left font-medium">操作</th>
+          </tr></thead>
+          <tbody>${
+            list.length ? list.map(l=>`<tr class="border-b border-slate-100 hover:bg-slate-50/60">
+              <td class="py-2 px-3 font-medium text-ink">${esc(l.name)}</td>
+              <td class="py-2 px-3"><span class="tag ${l.type==='病假'?'bg-roseSoft text-rose':'bg-warmSoft text-warm'}">${esc(l.type)}</span></td>
+              <td class="py-2 px-3 text-subink">${esc(l.start)}</td>
+              <td class="py-2 px-3 text-subink">${esc(l.end)}</td>
+              <td class="py-2 px-3 text-subink">${l.days}</td>
+              <td class="py-2 px-3 text-subink max-w-[100px] truncate">${esc(l.reason)}</td>
+              <td class="py-2 px-3">${l.status==='active'?'<span class="tag bg-warmSoft text-warm">在假</span>':'<span class="tag bg-leafSoft text-leaf">已销假</span>'}</td>
+              <td class="py-2 px-3"><div class="flex gap-1">
+                ${l.status==='active'?`<button data-act="cancelLeave&${l.id}" class="px-2 py-1 rounded text-xs text-leaf bg-leafSoft hover:opacity-80">销假</button>`:''}
+                <button data-act="delLeave&${l.id}" class="p-1.5 rounded-lg text-rose hover:bg-roseSoft">${ICO.trash}</button>
+              </div></td>
+            </tr>`).join('') : `<tr><td colspan="8" class="py-12 text-center text-subink">还没有请假记录，点击「登记请假」开始</td></tr>`
+          }</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function addLeave(){
+  const students = DB.data.students;
+  const names = students.length ? students.map(s=>s.name) : ['张明','李华','王芳','赵磊','陈静'];
+  const m = modal(`<div class="p-6">
+    <h3 class="font-bold text-ink mb-4">登记请假</h3>
+    <div class="space-y-3">
+      <div><label class="block text-xs text-subink mb-1">学生</label>
+        <select id="lName" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm">${names.map(n=>`<option>${esc(n)}</option>`).join('')}</select></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-xs text-subink mb-1">类型</label>
+          <select id="lType" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm"><option>病假</option><option>事假</option></select></div>
+        <div><label class="block text-xs text-subink mb-1">学期</label>
+          <select id="lTerm" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm">${['2025秋','2026春','2026秋'].map(s=>`<option ${s==='2026春'?'selected':''}>${s}</option>`).join('')}</select></div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-xs text-subink mb-1">起始日期</label><input id="lStart" type="date" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm"></div>
+        <div><label class="block text-xs text-subink mb-1">结束日期</label><input id="lEnd" type="date" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm"></div>
+      </div>
+      <div><label class="block text-xs text-subink mb-1">原因</label><input id="lReason" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm" placeholder="请假事由"></div>
+    </div>
+    <div class="flex justify-end gap-2 mt-4">
+      <button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" data-act="closeModal">取消</button>
+      <button class="px-4 py-2 rounded-lg text-sm text-white bg-warm hover:opacity-90" id="saveBtn">登记</button>
+    </div></div>`);
+  // 默认今天
+  m.box.querySelector('#lStart').value = fmtFull(Date.now());
+  m.box.querySelector('#lEnd').value = fmtFull(Date.now());
+  m.box.querySelector('#saveBtn').onclick = ()=>{
+    const name=m.box.querySelector('#lName').value;
+    const type=m.box.querySelector('#lType').value;
+    const term=m.box.querySelector('#lTerm').value;
+    const start=m.box.querySelector('#lStart').value;
+    const end=m.box.querySelector('#lEnd').value;
+    const reason=m.box.querySelector('#lReason').value.trim();
+    if(!start||!end){ toast('请选择日期','warn'); return; }
+    const days = Math.max(1, Math.round((new Date(end)-new Date(start))/86400000)+1);
+    DB.data.leaves.push({id:uid(),name,type,term,start,end,days,reason,status:'active',ts:Date.now()});
+    DB.save(); m.close(); renderLeave(); toast('已登记请假');
+  };
+}
+
+function cancelLeave(id){
+  const l = DB.data.leaves.find(x=>x.id===id);
+  if(!l) return;
+  l.status='returned'; l.returnDate=fmtFull(Date.now());
+  DB.save(); renderLeave(); toast('已销假');
+}
+
+function delLeave(id){
+  confirmBox('确认删除该请假记录？',()=>{DB.data.leaves=DB.data.leaves.filter(x=>x.id!==id);DB.save();renderLeave();toast('已删除');});
+}
+
+function exportLeave(){
+  if(!DB.data.leaves.length){ toast('暂无数据','warn'); return; }
+  exportCSV('请假记录.csv',['姓名','类型','学期','起始','结束','天数','原因','状态'],DB.data.leaves.map(l=>[l.name,l.type,l.term,l.start,l.end,l.days,l.reason,l.status==='active'?'在假':'已销假']));
+  toast('已导出');
+}
+
+/* ========================================================
+   9. 学生评价
+======================================================== */
+function renderEvaluate(){
+  const list = DB.data.evaluations;
+  const students = DB.data.students;
+  const subtitle = `已生成 ${list.length} 份评价`;
+  $('#content').innerHTML = pageHeader('学生评价', subtitle,
+    `${BTN.primary('生成评价',{act:'genEvaluation'})}`
+  ) + `
+    <div class="bg-brandSoft rounded-xl2 p-4 mb-4 fade-in">
+      <p class="text-xs text-ink leading-relaxed">评价规则：教师打分（40%）+ 成绩（60%）= 综合分，按分数从高到低划分为 <b class="text-leaf">A</b>（优秀）、<b class="text-warm">B</b>（良好）、<b class="text-rose">C</b>（待提升）三个等级，并自动生成 50 字左右个性化评语。</p>
+    </div>
+    <div class="bg-white rounded-xl2 card-shadow overflow-hidden fade-in">
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[560px] text-sm">
+          <thead><tr class="text-xs text-subink bg-slate-50/80">
+            <th class="py-2.5 px-3 text-left font-medium">姓名</th>
+            <th class="py-2.5 px-3 text-left font-medium">教师分</th>
+            <th class="py-2.5 px-3 text-left font-medium">成绩分</th>
+            <th class="py-2.5 px-3 text-left font-medium">综合分</th>
+            <th class="py-2.5 px-3 text-left font-medium">等级</th>
+            <th class="py-2.5 px-3 text-left font-medium">评语</th>
+            <th class="py-2.5 px-3 text-left font-medium">操作</th>
+          </tr></thead>
+          <tbody>${
+            list.length ? list.map(e=>`<tr class="border-b border-slate-100 hover:bg-slate-50/60">
+              <td class="py-2 px-3 font-medium text-ink">${esc(e.name)}</td>
+              <td class="py-2 px-3 text-subink">${e.teacherScore}</td>
+              <td class="py-2 px-3 text-subink">${e.examScore}</td>
+              <td class="py-2 px-3 font-semibold text-ink">${e.total.toFixed(1)}</td>
+              <td class="py-2 px-3"><span class="tag ${e.level==='A'?'bg-leafSoft text-leaf':e.level==='B'?'bg-warmSoft text-warm':'bg-roseSoft text-rose'}">${e.level}</span></td>
+              <td class="py-2 px-3 text-subink max-w-[200px]">${esc(e.comment)}</td>
+              <td class="py-2 px-3"><button data-act="delEval&${e.id}" class="p-1.5 rounded-lg text-rose hover:bg-roseSoft">${ICO.trash}</button></td>
+            </tr>`).join('') : `<tr><td colspan="7" class="py-12 text-center text-subink">还没有评价，点击「生成评价」开始</td></tr>`
+          }</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function genEvaluation(){
+  const students = DB.data.students;
+  if(!students.length){ toast('请先在学生档案中添加学生','warn'); return; }
+  const names = students.map(s=>s.name);
+  // 生成表单：每个学生填教师分和成绩分
+  const m = modal(`<div class="p-6 w-[560px] max-w-[92vw]">
+    <h3 class="font-bold text-ink mb-3">生成学生评价</h3>
+    <p class="text-xs text-subink mb-3">为每位学生填写教师打分（0-100）和成绩分（0-100），系统自动计算综合分并生成评语</p>
+    <div class="max-h-72 overflow-y-auto border border-slate-200 rounded-lg">
+      <div class="grid grid-cols-3 gap-2 px-3 py-2 bg-slate-50 text-xs text-subink font-medium sticky top-0">
+        <span>姓名</span><span>教师分(40%)</span><span>成绩分(60%)</span>
+      </div>
+      ${names.map(n=>`<div class="grid grid-cols-3 gap-2 px-3 py-2 border-t border-slate-50 items-center">
+        <span class="text-sm text-ink">${esc(n)}</span>
+        <input class="ev-t border border-slate-200 rounded-lg p-1.5 text-sm" data-name="${esc(n)}" type="number" min="0" max="100" placeholder="0-100">
+        <input class="ev-s border border-slate-200 rounded-lg p-1.5 text-sm" data-name="${esc(n)}" type="number" min="0" max="100" placeholder="0-100">
+      </div>`).join('')}
+    </div>
+    <div class="flex justify-end gap-2 mt-4">
+      <button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" data-act="closeModal">取消</button>
+      <button class="px-4 py-2 rounded-lg text-sm text-white bg-brand hover:opacity-90" id="genBtn">生成评价</button>
+    </div></div>`);
+  m.box.querySelector('#genBtn').onclick = ()=>{
+    const tInps = [...m.box.querySelectorAll('.ev-t')];
+    const sInps = [...m.box.querySelectorAll('.ev-s')];
+    const evals = [];
+    const usedComments = new Set(DB.data.evaluations.map(e=>e.comment));
+
+    // 评语模板库
+    const commentA = [
+      '{name}同学学习态度端正，成绩优异，课堂表现积极，是同学们的榜样。望继续保持，再创佳绩！',
+      '{name}同学思维活跃，成绩突出，乐于助人，综合表现优秀。希望今后更加大胆展现自我。',
+      '{name}同学勤奋好学，各科均衡发展，课堂参与度高。继续保持这份热情，未来可期！',
+      '{name}同学品学兼优，学习主动性强，成绩稳定在班级前列。望百尺竿头更进一步。',
+    ];
+    const commentB = [
+      '{name}同学学习认真，成绩良好，有一定进步空间。建议加强薄弱环节，争取更大突破。',
+      '{name}同学表现稳定，课堂能跟上节奏，成绩中等偏上。多主动思考，会有更好收获。',
+      '{name}同学态度端正，基础较扎实，部分科目需加强。保持努力，定能取得进步。',
+      '{name}同学为人踏实，学习有计划，成绩有提升。建议多与同学交流，取长补短。',
+    ];
+    const commentC = [
+      '{name}同学需加强学习主动性，成绩有待提升。建议端正态度，夯实基础，逐步追赶。',
+      '{name}同学课堂注意力需提高，成绩暂不理想。希望找到适合的学习方法，迎头赶上。',
+      '{name}同学基础薄弱，需加倍努力。建议课后多问多练，老师会一直支持你。',
+      '{name}同学目前成绩偏弱，但要相信勤能补拙。调整心态，从基础做起，加油！',
+    ];
+
+    function pickComment(level, name){
+      const pool = level==='A'?commentA:level==='B'?commentB:commentC;
+      const filled = pool.map(t=>t.replace('{name}',name));
+      const fresh = filled.filter(c=>!usedComments.has(c));
+      const pick = fresh.length ? fresh : filled;
+      const c = pick[Math.floor(Math.random()*pick.length)];
+      usedComments.add(c);
+      return c;
+    }
+
+    tInps.forEach(tInp=>{
+      const name = tInp.dataset.name;
+      const sInp = sInps.find(x=>x.dataset.name===name);
+      const t = parseFloat(tInp.value);
+      const s = parseFloat(sInp.value);
+      if(isNaN(t)||isNaN(s)) return;
+      const total = t*0.4 + s*0.6;
+      const level = total>=85?'A':total>=70?'B':'C';
+      const comment = pickComment(level,name);
+      evals.push({id:uid(),name,teacherScore:t,examScore:s,total,level,comment,ts:Date.now()});
+    });
+
+    if(!evals.length){ toast('请填写完整的分数','warn'); return; }
+    DB.data.evaluations = evals; // 覆盖重新生成
+    DB.save(); m.close(); renderEvaluate(); toast(`已生成 ${evals.length} 份评价`);
+  };
+}
+
+function delEval(id){
+  DB.data.evaluations = DB.data.evaluations.filter(x=>x.id!==id);
+  DB.save(); renderEvaluate(); toast('已删除');
+}
+
+/* ========================================================
+   10. 家校共育
+======================================================== */
+function renderFamily(){
+  const students = DB.data.students;
+  const comm = DB.data.familyComm;
+  const specialStudents = students.filter(s=>s.special);
+  const subtitle = `特殊学生 ${specialStudents.length} 人 · 沟通 ${comm.length} 次`;
+
+  const tabs = [
+    {key:'special',label:'特殊学生',icon:'⚠️'},
+    {key:'contacts',label:'家长通讯录',icon:'📞'},
+    {key:'comm',label:'家校沟通',icon:'💬'},
+  ];
+
+  $('#content').innerHTML = pageHeader('家校共育', subtitle) + `
+    <div class="flex gap-2 mb-4 fade-in" id="familyTabs">
+      ${tabs.map((t,i)=>`<button data-act="switchFamilyTab&${t.key}" class="fam-tab px-4 py-2 rounded-lg text-sm transition ${i===0?'bg-warm text-white':'bg-white text-subink border border-slate-200 hover:bg-slate-50'}" data-key="${t.key}">${t.icon} ${t.label}</button>`).join('')}
+    </div>
+    <div id="familyContent" class="fade-in"></div>
+  `;
+  switchFamilyTab('special');
+}
+
+function switchFamilyTab(key){
+  document.querySelectorAll('.fam-tab').forEach(b=>{
+    b.classList.toggle('bg-warm',b.dataset.key===key);
+    b.classList.toggle('text-white',b.dataset.key===key);
+    b.classList.toggle('bg-white',b.dataset.key!==key);
+    b.classList.toggle('text-subink',b.dataset.key!==key);
+    b.classList.toggle('border',b.dataset.key!==key);
+    b.classList.toggle('border-slate-200',b.dataset.key!==key);
+  });
+  const box = $('#familyContent');
+  if(key==='special'){
+    const specialStudents = DB.data.students.filter(s=>s.special);
+    box.innerHTML = specialStudents.length ? `
+      <div class="grid md:grid-cols-2 gap-3">
+        ${specialStudents.map(s=>`<div class="bg-white rounded-xl2 card-shadow p-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-semibold text-ink">${esc(s.name)}</span>
+            <span class="tag bg-roseSoft text-rose">${esc(s.special)}</span>
+          </div>
+          <div class="text-xs text-subink space-y-1">
+            <div>家长：${esc(s.parent)} · ${esc(s.phone)}</div>
+            <div>家庭情况：${esc(s.family)}</div>
+            <div>住址：${esc(s.addr)}</div>
+          </div>
+        </div>`).join('')}
+      </div>` : `<div class="py-12 text-center text-subink text-sm bg-white rounded-xl2 card-shadow">暂无特殊学生档案（在学生档案中标记特殊情况的学生将显示在此）</div>`;
+  } else if(key==='contacts'){
+    const students = DB.data.students;
+    box.innerHTML = students.length ? `
+      <div class="bg-white rounded-xl2 card-shadow overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[480px] text-sm">
+            <thead><tr class="text-xs text-subink bg-slate-50/80">
+              <th class="py-2.5 px-3 text-left font-medium">学生</th>
+              <th class="py-2.5 px-3 text-left font-medium">家长</th>
+              <th class="py-2.5 px-3 text-left font-medium">关系</th>
+              <th class="py-2.5 px-3 text-left font-medium">电话</th>
+              <th class="py-2.5 px-3 text-left font-medium">操作</th>
+            </tr></thead>
+            <tbody>${students.map(s=>{
+              const rel = s.gender==='男'?'父亲':s.gender==='女'?'母亲':'家长';
+              return `<tr class="border-b border-slate-100 hover:bg-slate-50/60">
+                <td class="py-2 px-3 font-medium text-ink">${esc(s.name)}</td>
+                <td class="py-2 px-3 text-subink">${esc(s.parent)}</td>
+                <td class="py-2 px-3 text-subink">${rel}</td>
+                <td class="py-2 px-3 text-subink">${esc(s.phone)}</td>
+                <td class="py-2 px-3"><a href="tel:${esc(s.phone)}" class="px-3 py-1.5 rounded-lg text-xs text-white bg-leaf hover:opacity-90">📞 一键联系</a></td>
+              </tr>`;
+            }).join('')}</tbody>
+          </table>
+        </div>
+      </div>` : `<div class="py-12 text-center text-subink text-sm bg-white rounded-xl2 card-shadow">暂无学生数据，请先导入学生档案</div>`;
+  } else if(key==='comm'){
+    const comm = DB.data.familyComm;
+    box.innerHTML = `
+      <div class="flex justify-end mb-3 gap-2">
+        ${BTN.ghost(ICO.download+' 导出',{act:'exportComm'})}
+        ${BTN.warm('记录沟通',{act:'addComm'})}
+      </div>
+      <div class="bg-white rounded-xl2 card-shadow overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[640px] text-sm">
+            <thead><tr class="text-xs text-subink bg-slate-50/80">
+              <th class="py-2.5 px-3 text-left font-medium">学生</th>
+              <th class="py-2.5 px-3 text-left font-medium">日期</th>
+              <th class="py-2.5 px-3 text-left font-medium">方式</th>
+              <th class="py-2.5 px-3 text-left font-medium">内容</th>
+              <th class="py-2.5 px-3 text-left font-medium">家长反馈</th>
+              <th class="py-2.5 px-3 text-left font-medium">操作</th>
+            </tr></thead>
+            <tbody>${
+              comm.length ? comm.map(c=>`<tr class="border-b border-slate-100 hover:bg-slate-50/60">
+                <td class="py-2 px-3 font-medium text-ink">${esc(c.name)}</td>
+                <td class="py-2 px-3 text-subink">${esc(c.date)}</td>
+                <td class="py-2 px-3"><span class="tag bg-brandSoft text-brand">${esc(c.method)}</span></td>
+                <td class="py-2 px-3 text-subink max-w-[150px] truncate" title="${esc(c.content)}">${esc(c.content)}</td>
+                <td class="py-2 px-3 text-subink max-w-[120px] truncate" title="${esc(c.feedback)}">${esc(c.feedback)||'—'}</td>
+                <td class="py-2 px-3"><button data-act="delComm&${c.id}" class="p-1.5 rounded-lg text-rose hover:bg-roseSoft">${ICO.trash}</button></td>
+              </tr>`).join('') : `<tr><td colspan="6" class="py-12 text-center text-subink">还没有沟通记录，点击「记录沟通」开始</td></tr>`
+            }</tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+}
+
+function addComm(){
+  const students = DB.data.students;
+  const names = students.length ? students.map(s=>s.name) : ['张明','李华','王芳'];
+  const m = modal(`<div class="p-6">
+    <h3 class="font-bold text-ink mb-4">记录家校沟通</h3>
+    <div class="space-y-3">
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-xs text-subink mb-1">学生</label>
+          <select id="cName" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm">${names.map(n=>`<option>${esc(n)}</option>`).join('')}</select></div>
+        <div><label class="block text-xs text-subink mb-1">日期</label><input id="cDate" type="date" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm"></div>
+      </div>
+      <div><label class="block text-xs text-subink mb-1">沟通方式</label>
+        <select id="cMethod" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm">${['电话','微信','面谈','家访','其他'].map(s=>`<option>${s}</option>`).join('')}</select></div>
+      <div><label class="block text-xs text-subink mb-1">沟通内容</label><textarea id="cContent" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm h-24" placeholder="沟通的主要内容..."></textarea></div>
+      <div><label class="block text-xs text-subink mb-1">家长反馈</label><textarea id="cFeedback" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm h-20" placeholder="家长的回应与态度..."></textarea></div>
+    </div>
+    <div class="flex justify-end gap-2 mt-4">
+      <button class="px-4 py-2 rounded-lg text-sm text-subink hover:bg-slate-100" data-act="closeModal">取消</button>
+      <button class="px-4 py-2 rounded-lg text-sm text-white bg-warm hover:opacity-90" id="saveBtn">记录</button>
+    </div></div>`);
+  m.box.querySelector('#cDate').value = fmtFull(Date.now());
+  m.box.querySelector('#saveBtn').onclick = ()=>{
+    const name=m.box.querySelector('#cName').value;
+    const date=m.box.querySelector('#cDate').value;
+    const method=m.box.querySelector('#cMethod').value;
+    const content=m.box.querySelector('#cContent').value.trim();
+    const feedback=m.box.querySelector('#cFeedback').value.trim();
+    if(!content){ toast('请填写沟通内容','warn'); return; }
+    DB.data.familyComm.push({id:uid(),name,date,method,content,feedback,ts:Date.now()});
+    DB.save(); m.close(); switchFamilyTab('comm'); renderFamily(); setTimeout(()=>switchFamilyTab('comm'),0); toast('已记录沟通');
+  };
+}
+
+function delComm(id){
+  DB.data.familyComm = DB.data.familyComm.filter(x=>x.id!==id);
+  DB.save(); switchFamilyTab('comm'); renderFamily(); setTimeout(()=>switchFamilyTab('comm'),0); toast('已删除');
+}
+
+function exportComm(){
+  if(!DB.data.familyComm.length){ toast('暂无数据','warn'); return; }
+  exportCSV('家校沟通记录.csv',['学生','日期','方式','内容','家长反馈'],DB.data.familyComm.map(c=>[c.name,c.date,c.method,c.content,c.feedback]));
+  toast('已导出');
+}
+
+/* ========================================================
+   时钟与初始化
+======================================================== */
+function updateClock(){
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  const week = ['日','一','二','三','四','五','六'][now.getDay()];
+  $('#clockText').textContent = `${now.getMonth()+1}月${now.getDate()}日 周${week} ${h}:${m}`;
+}
+
+// 导航事件
+document.querySelectorAll('.nav-item').forEach(el=>{
+  el.setAttribute('data-act', `navigate&${el.dataset.page}`);
+});
+
+// 移动端抽屉
+$('#menuToggle')?.addEventListener('click', ()=>{
+  $('#sidebar').classList.toggle('drawer-collapsed');
+  $('#overlay').classList.toggle('hidden');
+});
+$('#overlay')?.addEventListener('click', ()=>{
+  $('#sidebar').classList.add('drawer-collapsed');
+  $('#overlay').classList.add('hidden');
+});
+
+// 启动
+updateClock();
+setInterval(updateClock, 30000);
+navigate('home');
+</script>
+</body>
+</html>
